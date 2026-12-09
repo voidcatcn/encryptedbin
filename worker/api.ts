@@ -72,59 +72,59 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
 
     if (path === '/api/config') {
       assertMethod(request, 'GET')
-      return handleConfig(env)
+      return await handleConfig(env)
     }
 
     if (path === '/api/auth/login') {
       assertMethod(request, 'POST')
-      return handleLogin(request, env)
+      return await handleLogin(request, env)
     }
 
     if (path === '/api/auth/register') {
       assertMethod(request, 'POST')
-      return handleRegister(request, env)
+      return await handleRegister(request, env)
     }
 
     if (path === '/api/auth/me') {
       assertMethod(request, 'GET')
-      return handleMe(request, env)
+      return await handleMe(request, env)
     }
 
     if (path === '/api/auth/logout') {
       assertMethod(request, 'POST')
-      return handleLogout(request, env)
+      return await handleLogout(request, env)
     }
 
     if (path === '/api/auth/change-password') {
       assertMethod(request, 'POST')
-      return handleChangePassword(request, env)
+      return await handleChangePassword(request, env)
     }
 
     if (path === '/api/admin/overview') {
       assertMethod(request, 'GET')
-      return handleAdminOverview(request, env)
+      return await handleAdminOverview(request, env)
     }
 
     if (path === '/api/admin/users') {
       assertMethod(request, 'GET')
-      return handleAdminUsers(request, env)
+      return await handleAdminUsers(request, env)
     }
 
     if (path === '/api/admin/settings') {
-      if (request.method === 'GET') return handleGetSettings(request, env)
-      if (request.method === 'PUT') return handleUpdateSettings(request, env)
+      if (request.method === 'GET') return await handleGetSettings(request, env)
+      if (request.method === 'PUT') return await handleUpdateSettings(request, env)
       throw new HttpError(405, '请求方法不受支持')
     }
 
     if (path === '/api/pastes') {
       assertMethod(request, 'POST')
-      return handleCreatePaste(request, env)
+      return await handleCreatePaste(request, env)
     }
 
     const pasteMatch = path.match(/^\/api\/pastes\/([A-Za-z0-9_-]{16,64})$/u)
     if (pasteMatch) {
-      if (request.method === 'GET') return handleGetPaste(pasteMatch[1], env)
-      if (request.method === 'DELETE') return handleDeletePaste(request, pasteMatch[1], env)
+      if (request.method === 'GET') return await handleGetPaste(pasteMatch[1], env)
+      if (request.method === 'DELETE') return await handleDeletePaste(request, pasteMatch[1], env)
       throw new HttpError(405, '请求方法不受支持')
     }
 
