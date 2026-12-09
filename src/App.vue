@@ -185,7 +185,6 @@ async function logout(): Promise<void> {
         <h1 class="mt-5 text-3xl tracking-[-0.055em]">需要管理员登录</h1>
         <p class="mt-3 text-xs leading-6 text-muted-foreground">控制台只对管理员账号开放。</p>
         <Button class="mt-7" @click="authOpen = true">
-          <LoaderCircle v-if="false" />
           登录管理员账号
         </Button>
       </div>
