@@ -67,29 +67,32 @@ async function submit(): Promise<void> {
 
 <template>
   <Dialog :open="open" @update:open="setOpen">
-    <DialogContent class="max-w-md border-white/10 bg-[#11130f] p-0 sm:max-w-md">
-      <div class="border-b border-white/10 bg-[#151711] p-5">
-        <div class="mb-4 flex size-9 items-center justify-center border border-[#c9ff45]/40 bg-[#c9ff45]/10 text-[#c9ff45]">
-          <LockKeyhole class="size-4" />
+    <DialogContent class="max-w-md border-border bg-popover p-0 shadow-[0_30px_80px_rgba(61,45,28,0.22)] sm:max-w-md">
+      <div class="border-b border-border bg-card p-6">
+        <div class="mb-5 flex items-start justify-between">
+          <div class="grid size-10 place-items-center bg-foreground text-background">
+            <LockKeyhole class="size-4" />
+          </div>
+          <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Account access</span>
         </div>
-        <DialogHeader class="space-y-1 text-left">
-          <DialogTitle class="text-xl tracking-[-0.04em]">进入控制区</DialogTitle>
-          <DialogDescription class="text-xs leading-5 text-muted-foreground">
+        <DialogHeader class="space-y-1.5 text-left">
+          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">进入控制区</DialogTitle>
+          <DialogDescription class="text-xs leading-6 text-muted-foreground">
             账号密码使用 Argon2id 哈希。登录只验证身份，不参与剪贴板解密。
           </DialogDescription>
         </DialogHeader>
       </div>
 
-      <div class="p-5">
-        <Tabs v-model="mode" class="gap-4">
-          <TabsList class="w-full border border-white/10 bg-black/20">
+      <div class="p-6">
+        <Tabs v-model="mode" class="gap-5">
+          <TabsList class="w-full border border-border bg-muted/60">
             <TabsTrigger value="login">登录</TabsTrigger>
             <TabsTrigger value="register" :disabled="!canRegister">注册</TabsTrigger>
           </TabsList>
 
           <form class="space-y-4" @submit.prevent="submit">
             <div class="space-y-2">
-              <Label for="auth-username" class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <Label for="auth-username" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                 Username
               </Label>
               <Input
@@ -97,18 +100,18 @@ async function submit(): Promise<void> {
                 v-model="username"
                 autocomplete="username"
                 placeholder="your_handle"
-                class="h-10 bg-black/20"
+                class="h-10 bg-background"
               />
             </div>
 
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <Label for="auth-password" class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                <Label for="auth-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   Password
                 </Label>
                 <button
                   type="button"
-                  class="text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+                  class="text-[10px] text-muted-foreground transition-colors hover:text-foreground"
                   @click="showPassword = !showPassword"
                 >
                   {{ showPassword ? '隐藏' : '显示' }}
@@ -121,29 +124,33 @@ async function submit(): Promise<void> {
                   :type="showPassword ? 'text' : 'password'"
                   :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
                   placeholder="••••••••••••"
-                  class="h-10 bg-black/20 pr-10"
+                  class="h-10 bg-background pr-10"
                 />
                 <component
                   :is="showPassword ? EyeOff : Eye"
                   class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
               </div>
-              <p v-if="mode === 'register'" class="text-[10px] leading-4 text-muted-foreground">
+              <p v-if="mode === 'register'" class="text-[10px] leading-5 text-muted-foreground">
                 密码至少 12 个字符；用户名创建后不可修改。
               </p>
             </div>
 
-            <div v-if="error" class="border border-red-400/25 bg-red-400/[0.06] p-3 text-xs leading-5 text-red-300">
+            <div v-if="error" class="border border-destructive/25 bg-destructive/[0.05] p-3 text-xs leading-5 text-destructive">
               {{ error }}
             </div>
 
-            <Button type="submit" class="h-10 w-full" :disabled="loading || (mode === 'register' && !canRegister)">
+            <Button
+              type="submit"
+              class="h-10 w-full bg-accent text-accent-foreground hover:bg-accent/90"
+              :disabled="loading || (mode === 'register' && !canRegister)"
+            >
               <LoaderCircle v-if="loading" class="animate-spin" />
               <ShieldCheck v-else />
               {{ mode === 'login' ? '验证并登录' : '创建账号' }}
             </Button>
 
-            <p v-if="!canRegister" class="text-center text-[10px] leading-4 text-muted-foreground">
+            <p v-if="!canRegister" class="text-center text-[10px] leading-5 text-muted-foreground">
               管理员已关闭公开注册。你仍可使用已有账号登录。
             </p>
           </form>

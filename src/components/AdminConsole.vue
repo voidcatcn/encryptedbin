@@ -111,8 +111,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
 </script>
 
 <template>
-  <main class="min-h-[calc(100vh-4rem)] bg-[#090a08]">
-    <div class="border-b border-white/10 bg-[#0d0f0b]">
+  <main class="min-h-[calc(100dvh-4rem)] bg-background">
+    <div class="border-b border-border bg-card">
       <div class="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 py-8 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-10">
         <div>
           <button
@@ -124,25 +124,25 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             返回站点
           </button>
           <div class="flex items-center gap-3">
-            <div class="grid size-10 place-items-center border border-[#c9ff45]/35 bg-[#c9ff45]/[0.06] text-[#c9ff45]">
+            <div class="grid size-10 place-items-center border border-accent/35 bg-accent/[0.06] text-accent">
               <LayoutDashboard class="size-4" />
             </div>
             <div>
               <p class="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Administrator console</p>
-              <h1 class="mt-1 text-3xl font-semibold tracking-[-0.055em] sm:text-4xl">控制台</h1>
+              <h1 class="display-serif mt-1 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">控制台</h1>
             </div>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex h-8 items-center gap-2 border border-white/10 px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
-            <span class="size-1.5 rounded-full bg-[#c9ff45]" />
+          <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span class="size-1.5 rounded-full bg-accent" />
             worker / d1
           </span>
-          <span class="inline-flex h-8 items-center gap-2 border border-white/10 px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+          <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
             {{ user.username }}
           </span>
-          <Button v-if="settingsDraft" class="h-8" :disabled="saving" @click="save">
+          <Button v-if="settingsDraft" class="h-8 bg-accent text-accent-foreground hover:bg-accent/90" :disabled="saving" @click="save">
             <LoaderCircle v-if="saving" class="animate-spin" />
             <ShieldCheck v-else-if="saved" />
             <Save v-else />
@@ -153,72 +153,72 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
     </div>
 
     <div v-if="!isAdmin" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
-      <div class="border border-red-400/20 bg-red-400/[0.04] p-8 text-center">
-        <ShieldAlert class="mx-auto size-8 text-red-300" />
-        <h2 class="mt-4 text-2xl tracking-[-0.05em]">需要管理员权限</h2>
+      <div class="border border-destructive/25 bg-destructive/[0.04] p-8 text-center">
+        <ShieldAlert class="mx-auto size-8 text-destructive" />
+        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">需要管理员权限</h2>
         <p class="mt-3 text-xs text-muted-foreground">当前账号不能访问控制台。</p>
-        <Button class="mt-6" @click="emit('back')">返回首页</Button>
+        <Button class="mt-6 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">返回首页</Button>
       </div>
     </div>
 
     <div v-else-if="isLocked" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
-      <div class="border border-amber-300/20 bg-amber-300/[0.04] p-8 text-center">
-        <LockKeyhole class="mx-auto size-8 text-amber-200" />
-        <h2 class="mt-4 text-2xl tracking-[-0.05em]">控制台已锁定</h2>
+      <div class="border border-accent/25 bg-accent/[0.04] p-8 text-center">
+        <LockKeyhole class="mx-auto size-8 text-accent" />
+        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">控制台已锁定</h2>
         <p class="mt-3 text-xs text-muted-foreground">请先完成初始密码更改。</p>
       </div>
     </div>
 
     <div v-else class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <div v-if="loading" class="grid min-h-[460px] place-items-center border border-white/10 bg-[#0d0f0b]">
+      <div v-if="loading" class="grid min-h-[460px] place-items-center border border-border bg-card">
         <div class="text-center">
-          <LoaderCircle class="mx-auto size-6 animate-spin text-[#c9ff45]" />
+          <LoaderCircle class="mx-auto size-6 animate-spin text-accent" />
           <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Loading console</p>
         </div>
       </div>
 
-      <div v-else-if="error && !settingsDraft" class="border border-red-400/20 bg-red-400/[0.04] p-6 text-xs text-red-300">
+      <div v-else-if="error && !settingsDraft" class="border border-destructive/25 bg-destructive/[0.04] p-6 text-sm text-destructive">
         {{ error }}
       </div>
 
       <template v-else-if="overview && settingsDraft">
-        <div class="mb-5 grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="bg-[#0d0f0b] p-4">
+        <div class="mb-5 grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
+          <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
               <span class="text-[9px] uppercase tracking-[0.16em]">Users</span>
               <Users class="size-3.5" />
             </div>
-            <p class="mt-3 text-2xl font-medium tracking-[-0.05em]">{{ formatNumber(overview.users) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.users) }}</p>
           </div>
-          <div class="bg-[#0d0f0b] p-4">
+          <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
               <span class="text-[9px] uppercase tracking-[0.16em]">Active pastes</span>
               <FileLock2 class="size-3.5" />
             </div>
-            <p class="mt-3 text-2xl font-medium tracking-[-0.05em]">{{ formatNumber(overview.activePastes) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.activePastes) }}</p>
           </div>
-          <div class="bg-[#0d0f0b] p-4">
+          <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
               <span class="text-[9px] uppercase tracking-[0.16em]">Ciphertext</span>
               <Database class="size-3.5" />
             </div>
-            <p class="mt-3 text-2xl font-medium tracking-[-0.05em]">{{ formatBytes(overview.encryptedBytes) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatBytes(overview.encryptedBytes) }}</p>
           </div>
-          <div class="bg-[#0d0f0b] p-4">
+          <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
               <span class="text-[9px] uppercase tracking-[0.16em]">Expiring / 24h</span>
               <Clock3 class="size-3.5" />
             </div>
-            <p class="mt-3 text-2xl font-medium tracking-[-0.05em]">{{ formatNumber(overview.expiringSoon) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.expiringSoon) }}</p>
           </div>
         </div>
 
-        <div v-if="error" class="mb-4 border border-red-400/25 bg-red-400/[0.06] p-3 text-xs text-red-300">
+        <div v-if="error" class="mb-4 border border-destructive/25 bg-destructive/[0.05] p-3 text-xs text-destructive">
           {{ error }}
         </div>
 
         <Tabs v-model="tab" class="gap-5">
-          <TabsList variant="line" class="w-full justify-start overflow-x-auto border-b border-white/10 bg-transparent px-0">
+          <TabsList variant="line" class="w-full justify-start overflow-x-auto border-b border-border bg-transparent px-0">
             <TabsTrigger value="overview" class="max-w-40 gap-2">
               <Activity class="size-3.5" />
               概览
@@ -239,47 +239,47 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
 
           <TabsContent value="overview" class="mt-0">
             <div class="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-              <section class="border border-white/10 bg-[#0d0f0b] p-5 sm:p-6">
+              <section class="border border-border bg-card p-5 sm:p-6">
                 <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  <Server class="size-3.5 text-[#c9ff45]" />
+                  <Server class="size-3.5 text-accent" />
                   Deployment posture
                 </div>
-                <h2 class="mt-5 text-2xl tracking-[-0.05em]">默认安全，按需消耗。</h2>
+                <h2 class="display-serif mt-5 text-3xl font-semibold tracking-[-0.05em]">默认安全，按需消耗。</h2>
                 <p class="mt-3 max-w-xl text-xs leading-6 text-muted-foreground">
                   页面、字体和静态资源由 Cloudflare 静态资源直接返回，只有 <code>/api/*</code> 请求触发 Worker。
                   D1 存储账号哈希、设置与密文；管理员账号首次登录后强制更改密码。
                 </p>
-                <div class="mt-6 grid gap-px border border-white/10 bg-white/10 sm:grid-cols-3">
-                  <div class="bg-[#0d0f0b] p-3">
+                <div class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-3">
+                  <div class="bg-card p-3">
                     <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">Paste TTL</p>
                     <p class="mt-2 text-sm">{{ formatHours(settingsDraft.pasteTtlHours) }}</p>
                   </div>
-                  <div class="bg-[#0d0f0b] p-3">
+                  <div class="bg-card p-3">
                     <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">Payload max</p>
                     <p class="mt-2 text-sm">{{ formatBytes(settingsDraft.maxPasteBytes) }}</p>
                   </div>
-                  <div class="bg-[#0d0f0b] p-3">
+                  <div class="bg-card p-3">
                     <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">Default KDF</p>
                     <p class="mt-2 text-sm">{{ ALGORITHM_META[settingsDraft.defaultAlgorithm].name }}</p>
                   </div>
                 </div>
               </section>
 
-              <section class="border border-white/10 bg-[#0d0f0b] p-5 sm:p-6">
+              <section class="border border-border bg-card p-5 sm:p-6">
                 <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  <Settings2 class="size-3.5 text-[#c9ff45]" />
+                  <Settings2 class="size-3.5 text-accent" />
                   Account identity
                 </div>
                 <div class="mt-5 space-y-4 text-xs">
-                  <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div class="flex items-center justify-between border-b border-border pb-3">
                     <span class="text-muted-foreground">Username</span>
                     <span>{{ user.username }}</span>
                   </div>
-                  <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div class="flex items-center justify-between border-b border-border pb-3">
                     <span class="text-muted-foreground">Role</span>
-                    <span class="text-[#c9ff45]">Administrator</span>
+                    <span class="text-accent">Administrator</span>
                   </div>
-                  <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div class="flex items-center justify-between border-b border-border pb-3">
                     <span class="text-muted-foreground">Password hash</span>
                     <span>Argon2id</span>
                   </div>
@@ -293,46 +293,46 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
           </TabsContent>
 
           <TabsContent value="access" class="mt-0">
-            <section class="grid gap-px border border-white/10 bg-white/10 lg:grid-cols-2">
-              <div class="bg-[#0d0f0b] p-5">
+            <section class="grid gap-px border border-border bg-border lg:grid-cols-2">
+              <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-sm tracking-[-0.025em]">开放注册</h2>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">开放注册</h2>
                     <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">允许访客创建普通账号。关闭后仅现有账号可以登录。</p>
                   </div>
                   <Switch v-model="settingsDraft.registrationEnabled" />
                 </div>
               </div>
-              <div class="bg-[#0d0f0b] p-5">
+              <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-sm tracking-[-0.025em]">允许游客创建</h2>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">允许游客创建</h2>
                     <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">关闭后只有已登录用户能创建剪贴板。</p>
                   </div>
                   <Switch v-model="settingsDraft.guestPasteEnabled" />
                 </div>
               </div>
-              <div class="bg-[#0d0f0b] p-5">
+              <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-sm tracking-[-0.025em]">允许 DEK 直接分享</h2>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">允许 DEK 直接分享</h2>
                     <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">允许创建无密码剪贴板，并为密码剪贴板生成不含密码的 DEK 直接分享链接。</p>
                   </div>
                   <Switch v-model="settingsDraft.passwordlessPasteEnabled" />
                 </div>
               </div>
-              <div class="bg-[#0d0f0b] p-5">
+              <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-sm tracking-[-0.025em]">服务端零知识</h2>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">服务端零知识</h2>
                     <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">该属性由架构保证，无法在控制台关闭。</p>
                   </div>
-                  <LockKeyhole class="size-4 text-[#c9ff45]" />
+                  <LockKeyhole class="size-4 text-accent" />
                 </div>
               </div>
             </section>
 
-            <section class="mt-5 grid gap-5 border border-white/10 bg-[#0d0f0b] p-5 sm:grid-cols-2">
+            <section class="mt-5 grid gap-5 border border-border bg-card p-5 sm:grid-cols-2">
               <div class="space-y-2">
                 <Label for="max-paste" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   单剪贴板上限 / KiB
@@ -350,14 +350,14 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
           </TabsContent>
 
           <TabsContent value="crypto" class="mt-0">
-            <section class="border border-white/10 bg-[#0d0f0b] p-5 sm:p-6">
+            <section class="border border-border bg-card p-5 sm:p-6">
               <div class="grid gap-5 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
                 <div>
-                  <h2 class="text-lg tracking-[-0.04em]">创建页默认算法</h2>
+                  <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">创建页默认算法</h2>
                   <p class="mt-2 text-[10px] leading-5 text-muted-foreground">用户仍可在创建时覆盖算法和参数；管理员配置只提供默认值。</p>
                 </div>
                 <Select v-model="settingsDraft.defaultAlgorithm">
-                  <SelectTrigger class="w-full bg-black/20">
+                  <SelectTrigger class="w-full bg-background/70">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -370,13 +370,13 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             </section>
 
             <div class="mt-5 grid gap-5 xl:grid-cols-3">
-              <section class="border border-white/10 bg-[#0d0f0b] p-5">
+              <section class="border border-border bg-card p-5">
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">Argon2id</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-[#c9ff45]">OWASP baseline</p>
+                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">OWASP baseline</p>
                   </div>
-                  <LockKeyhole class="size-4 text-[#c9ff45]" />
+                  <LockKeyhole class="size-4 text-accent" />
                 </div>
                 <CryptoParamFields
                   algorithm="argon2id"
@@ -386,13 +386,13 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 />
               </section>
 
-              <section class="border border-white/10 bg-[#0d0f0b] p-5">
+              <section class="border border-border bg-card p-5">
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">scrypt</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-[#c9ff45]">OWASP baseline</p>
+                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">OWASP baseline</p>
                   </div>
-                  <LockKeyhole class="size-4 text-[#c9ff45]" />
+                  <LockKeyhole class="size-4 text-accent" />
                 </div>
                 <CryptoParamFields
                   algorithm="scrypt"
@@ -402,13 +402,13 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 />
               </section>
 
-              <section class="border border-white/10 bg-[#0d0f0b] p-5">
+              <section class="border border-border bg-card p-5">
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">AES-256 / PBKDF2</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-[#c9ff45]">OWASP baseline</p>
+                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">OWASP baseline</p>
                   </div>
-                  <LockKeyhole class="size-4 text-[#c9ff45]" />
+                  <LockKeyhole class="size-4 text-accent" />
                 </div>
                 <CryptoParamFields
                   algorithm="aes256"
@@ -419,21 +419,21 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               </section>
             </div>
 
-            <div class="mt-5 border border-white/10 bg-black/20 p-4 text-[10px] leading-5 text-muted-foreground">
+            <div class="mt-5 border border-border bg-background/70 p-4 text-[10px] leading-5 text-muted-foreground">
               OWASP 推荐值：Argon2id 19 MiB / t=2 / p=1；scrypt N=2^17 / r=8 / p=1；PBKDF2-HMAC-SHA-256 600,000 次迭代。密码链接默认使用这些参数，用户可在创建页调整。
             </div>
           </TabsContent>
 
           <TabsContent value="accounts" class="mt-0">
-            <section class="border border-white/10 bg-[#0d0f0b]">
-              <div class="flex items-start justify-between gap-4 border-b border-white/10 p-5">
+            <section class="border border-border bg-card">
+              <div class="flex items-start justify-between gap-4 border-b border-border p-5">
                 <div>
-                  <h2 class="text-lg tracking-[-0.04em]">账号目录</h2>
+                  <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">账号目录</h2>
                   <p class="mt-2 text-[10px] leading-5 text-muted-foreground">
                     账号 ID 与用户名不可变。控制台不提供改名、删除或角色覆盖操作，避免身份漂移。
                   </p>
                 </div>
-                <span class="border border-white/10 px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">read only</span>
+                <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">read only</span>
               </div>
 
               <Table>
@@ -449,13 +449,13 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                   <TableRow v-for="account in users" :key="account.id">
                     <TableCell class="font-medium text-foreground">{{ account.username }}</TableCell>
                     <TableCell>
-                      <span :class="account.role === 'admin' ? 'text-[#c9ff45]' : 'text-muted-foreground'">
+                      <span :class="account.role === 'admin' ? 'text-accent' : 'text-muted-foreground'">
                         {{ account.role }}
                       </span>
                     </TableCell>
                     <TableCell class="text-muted-foreground">{{ formatDate(account.createdAt) }}</TableCell>
                     <TableCell>
-                      <span v-if="account.forcePasswordChange" class="text-amber-200">must change</span>
+                      <span v-if="account.forcePasswordChange" class="text-accent">must change</span>
                       <span v-else class="text-muted-foreground">Argon2id / set</span>
                     </TableCell>
                   </TableRow>

@@ -2,7 +2,7 @@
 
 一个零知识加密剪贴板。正文在浏览器里使用 **AES-256-GCM** 加密，Cloudflare Worker 只保存密文、加密参数和账号数据，无法解密剪贴板内容。
 
-前端：Vue 3 + TypeScript + shadcn/vue（preset `a1kzyc4`，Lyra / JetBrains Mono）  
+前端：Vue 3 + TypeScript + shadcn/vue（preset `a1kzyc4`），Fraunces / Manrope / JetBrains Mono  
 后端：Cloudflare Workers Static Assets + D1
 
 ## 功能

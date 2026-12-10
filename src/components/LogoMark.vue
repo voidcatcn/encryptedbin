@@ -3,22 +3,21 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
 </script>
 
 <template>
-  <div class="inline-flex items-center gap-2.5" aria-label="EncryptedBin">
+  <div class="inline-flex items-center gap-3" aria-label="EncryptedBin">
     <div
-      class="relative grid place-items-center border border-[#c9ff45] bg-[#c9ff45] text-[#0a0b08]"
-      :class="size === 'sm' ? 'size-6' : size === 'lg' ? 'size-10' : 'size-8'"
+      class="relative grid place-items-center bg-foreground text-background"
+      :class="size === 'sm' ? 'size-7' : size === 'lg' ? 'size-11' : 'size-9'"
     >
-      <svg viewBox="0 0 32 32" class="size-[62%]" fill="none" aria-hidden="true">
-        <path d="M7 6h18v6H14v4h10v6H14v4H7z" fill="currentColor" />
-        <path d="M20 22h6v4h-6z" fill="currentColor" />
+      <svg viewBox="0 0 32 32" class="size-[58%]" fill="none" aria-hidden="true">
+        <path d="M7 6h18v5H14v4h9v5h-9v6H7z" fill="currentColor" />
       </svg>
-      <span class="absolute -right-1 -top-1 size-1.5 bg-[#c9ff45]" />
+      <span class="absolute -right-1.5 -top-1.5 size-3 rounded-full border-2 border-background bg-accent" />
     </div>
     <span
-      class="font-semibold tracking-[-0.04em] text-foreground"
-      :class="size === 'lg' ? 'text-xl' : 'text-sm'"
+      class="font-heading font-semibold tracking-[-0.035em] text-foreground"
+      :class="size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-sm' : 'text-lg'"
     >
-      ENCRYPTED<span class="text-[#c9ff45]">BIN</span>
+      EncryptedBin
     </span>
   </div>
 </template>

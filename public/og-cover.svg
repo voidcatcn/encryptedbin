@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f1ede3"/>
+  <path d="M0 80h1200M0 550h1200" stroke="#171712" stroke-opacity=".12"/>
+  <circle cx="970" cy="300" r="180" fill="#b64b32" opacity=".12"/>
+  <circle cx="970" cy="300" r="120" fill="none" stroke="#b64b32" stroke-width="2"/>
+  <path d="M910 300h120M970 240v120" stroke="#b64b32" stroke-width="2"/>
+  <text x="72" y="102" fill="#716c61" font-family="monospace" font-size="18" letter-spacing="4">ENCRYPTEDBIN / ZERO KNOWLEDGE</text>
+  <text x="68" y="250" fill="#171712" font-family="Georgia, serif" font-size="92" font-weight="700">秘密只该存在于</text>
+  <text x="68" y="350" fill="#171712" font-family="Georgia, serif" font-size="92" font-weight="700">两个地方。</text>
+  <text x="72" y="420" fill="#716c61" font-family="sans-serif" font-size="24">你的浏览器，和收件人。</text>
+  <rect x="72" y="470" width="240" height="46" fill="#171712"/>
+  <text x="96" y="500" fill="#f8f4ea" font-family="monospace" font-size="16" letter-spacing="2">AES-256-GCM</text>
+  <rect x="330" y="470" width="220" height="46" fill="none" stroke="#b64b32"/>
+  <text x="354" y="500" fill="#b64b32" font-family="monospace" font-size="16" letter-spacing="2">SERVER SEES 0</text>
+</svg>
