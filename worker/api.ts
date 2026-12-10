@@ -282,8 +282,8 @@ async function handleAdminOverview(request: Request, env: WorkerEnv): Promise<Re
   const results = await env.DB.batch([
     env.DB.prepare('SELECT COUNT(*) AS value FROM users'),
     env.DB.prepare('SELECT COUNT(*) AS value FROM pastes'),
-    env.DB.prepare('SELECT COUNT(*) AS value FROM pastes WHERE expires_at > ?').bind(now),
-    env.DB.prepare('SELECT COALESCE(SUM(encrypted_size), 0) AS value FROM pastes WHERE expires_at > ?').bind(now),
+    env.DB.prepare('SELECT COUNT(*) AS value FROM pastes WHERE expires_at = 0 OR expires_at > ?').bind(now),
+    env.DB.prepare('SELECT COALESCE(SUM(encrypted_size), 0) AS value FROM pastes WHERE expires_at = 0 OR expires_at > ?').bind(now),
     env.DB.prepare('SELECT COUNT(*) AS value FROM pastes WHERE expires_at > ? AND expires_at <= ?').bind(now, soon),
   ])
 
@@ -364,7 +364,9 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
   const deleteToken = randomToken(32)
   const deleteTokenHash = await sha256Hex(deleteToken)
   const now = Date.now()
-  const expiresAt = now + settings.pasteTtlHours * 60 * 60 * 1000
+  const expiresAt = settings.pasteTtlHours > 0
+    ? now + settings.pasteTtlHours * 60 * 60 * 1000
+    : 0
   const passwordEnvelope = body.passwordEnvelope
 
   let pasteId = ''
@@ -410,7 +412,7 @@ async function handleGetPaste(id: string, env: WorkerEnv): Promise<Response> {
   const row = await env.DB.prepare('SELECT * FROM pastes WHERE id = ?').bind(id).first<PasteRow>()
   if (!row) throw new HttpError(404, '剪贴板不存在')
 
-  if (row.expires_at <= Date.now()) {
+  if (row.expires_at > 0 && row.expires_at <= Date.now()) {
     await env.DB.prepare('DELETE FROM pastes WHERE id = ?').bind(id).run()
     throw new HttpError(410, '剪贴板已过期')
   }

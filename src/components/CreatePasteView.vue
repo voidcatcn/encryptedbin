@@ -26,6 +26,7 @@ import {
 import { api, ApiClientError } from '@/lib/api'
 import { encryptPaste } from '@/lib/crypto'
 import { formatBytes, formatHours } from '@/lib/format'
+import { buildShareLinks } from '@/lib/share-links'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -37,8 +38,9 @@ import CryptoParamFields from './CryptoParamFields.vue'
 
 interface CreatedLinks {
   id: string
-  publicUrl: string | null
-  passwordUrl: string | null
+  passwordEntryUrl: string | null
+  directDekUrl: string | null
+  directPasswordUrl: string | null
   expiresAt: number
   deleteToken: string
   encryptedBytes: number
@@ -63,7 +65,7 @@ const advanced = ref(false)
 const loading = ref(false)
 const error = ref('')
 const result = ref<CreatedLinks | null>(null)
-const copied = ref<'public' | 'password' | null>(null)
+const copied = ref<'password-entry' | 'direct-dek' | 'direct-password' | 'delete' | null>(null)
 
 const selectedMeta = computed(() => ALGORITHM_META[algorithm.value])
 const byteCount = computed(() => new TextEncoder().encode(text.value).byteLength)
@@ -110,19 +112,17 @@ async function createPaste(): Promise<void> {
       passwordEnvelope: encrypted.passwordEnvelope,
     })
 
-    const base = new URL(window.location.origin)
-    base.pathname = '/'
-    base.searchParams.set('id', created.id)
-    const baseUrl = base.toString()
+    const links = buildShareLinks({
+      origin: window.location.origin,
+      id: created.id,
+      password: password.value,
+      publicKey: encrypted.publicLinkKey,
+      allowDekShare: props.config.passwordlessPasteEnabled,
+    })
 
     result.value = {
       id: created.id,
-      publicUrl: props.config.passwordlessPasteEnabled
-        ? `${baseUrl}#k=${encrypted.publicLinkKey}`
-        : null,
-      passwordUrl: password.value
-        ? `${baseUrl}&password=${encodeURIComponent(password.value)}`
-        : null,
+      ...links,
       expiresAt: created.expiresAt,
       deleteToken: created.deleteToken,
       encryptedBytes: Math.ceil((encrypted.ciphertext.length * 3) / 4),
@@ -136,7 +136,10 @@ async function createPaste(): Promise<void> {
 }
 
 
-async function copyLink(value: string | null, kind: 'public' | 'password'): Promise<void> {
+async function copyLink(
+  value: string | null,
+  kind: 'password-entry' | 'direct-dek' | 'direct-password' | 'delete',
+): Promise<void> {
   if (!value) return
   try {
     await navigator.clipboard.writeText(value)
@@ -245,7 +248,7 @@ function resetForAnother(): void {
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   autocomplete="new-password"
-                  :placeholder="passwordRequired ? '必须设置密码' : '可选，留空只生成无密码链接'"
+                  :placeholder="passwordRequired ? '必须设置密码' : '可选，留空只生成 DEK 直接分享'"
                   maxlength="256"
                   class="h-10 bg-black/25 pr-10"
                 />
@@ -261,10 +264,10 @@ function resetForAnother(): void {
 
               <p class="mt-3 text-[10px] leading-4 text-muted-foreground">
                 <template v-if="config.passwordlessPasteEnabled">
-                  设置密码后会同时生成无密码与有密码两种入口；两种入口都可解密同一内容。
+                  设置密码后会生成无密码链接（打开后输入密码）、DEK 直接分享和密码直接分享三种入口。
                 </template>
                 <template v-else>
-                  当前管理员已关闭无密码剪贴板，必须设置密码。
+                  当前管理员已关闭 DEK 直接分享，必须设置密码；仍会生成需输入密码的无密码链接和密码直接分享。
                 </template>
               </p>
             </section>
@@ -350,10 +353,40 @@ function resetForAnother(): void {
             <span class="inline-flex items-center gap-2 text-[#c9ff45]"><Check class="size-3" /> sealed</span>
             <span>{{ result.id }}</span>
             <span>{{ formatBytes(result.encryptedBytes) }} ciphertext</span>
-            <span>expires {{ new Date(result.expiresAt).toLocaleString('zh-CN') }}</span>
+            <span>{{ result.expiresAt > 0 ? `expires ${new Date(result.expiresAt).toLocaleString('zh-CN')}` : 'no expiry' }}</span>
           </div>
 
-          <div class="grid gap-5 md:grid-cols-2">
+          <div class="grid gap-5 md:grid-cols-3">
+            <Card class="rounded-none border-white/10 bg-[#0d0f0b]">
+              <CardContent class="p-5">
+                <div class="mb-5 flex items-start justify-between">
+                  <div class="grid size-9 place-items-center border border-[#c9ff45]/30 bg-[#c9ff45]/[0.06] text-[#c9ff45]">
+                    <LockKeyhole class="size-4" />
+                  </div>
+                  <span class="border border-white/10 px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+                    {{ result.passwordEntryUrl ? 'available' : 'not applicable' }}
+                  </span>
+                </div>
+                <h2 class="text-base tracking-[-0.03em]">无密码链接</h2>
+                <p class="mt-2 min-h-14 text-[10px] leading-5 text-muted-foreground">
+                  URL 中不包含密码。打开后必须输入剪贴板密码，浏览器才会在本地解锁。
+                </p>
+                <div class="mt-4 break-all border border-white/10 bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">
+                  {{ result.passwordEntryUrl ?? '本次未设置剪贴板密码，此入口不适用。' }}
+                </div>
+                <Button
+                  class="mt-3 w-full"
+                  variant="outline"
+                  :disabled="!result.passwordEntryUrl"
+                  @click="copyLink(result.passwordEntryUrl, 'password-entry')"
+                >
+                  <Check v-if="copied === 'password-entry'" />
+                  <Copy v-else />
+                  {{ copied === 'password-entry' ? '已复制' : '复制无密码链接' }}
+                </Button>
+              </CardContent>
+            </Card>
+
             <Card class="rounded-none border-white/10 bg-[#0d0f0b]">
               <CardContent class="p-5">
                 <div class="mb-5 flex items-start justify-between">
@@ -361,25 +394,25 @@ function resetForAnother(): void {
                     <Unlock class="size-4" />
                   </div>
                   <span class="border border-white/10 px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">
-                    {{ result.publicUrl ? 'available' : 'disabled' }}
+                    {{ result.directDekUrl ? 'available' : 'disabled' }}
                   </span>
                 </div>
-                <h2 class="text-base tracking-[-0.03em]">无密码链接</h2>
-                <p class="mt-2 min-h-10 text-[10px] leading-5 text-muted-foreground">
-                  查询参数不含密码。随机 DEK 位于 URL fragment，浏览器不会把它发送给服务器。
+                <h2 class="text-base tracking-[-0.03em]">直接分享 · DEK</h2>
+                <p class="mt-2 min-h-14 text-[10px] leading-5 text-muted-foreground">
+                  随机 DEK 位于 URL fragment，打开即可解密；链接中不会出现剪贴板密码。
                 </p>
                 <div class="mt-4 break-all border border-white/10 bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">
-                  {{ result.publicUrl ?? '管理员已关闭无密码剪贴板，本次未创建公开入口。' }}
+                  {{ result.directDekUrl ?? '管理员已关闭无密码剪贴板，本次未生成 DEK 直接分享入口。' }}
                 </div>
                 <Button
                   class="mt-3 w-full"
                   variant="outline"
-                  :disabled="!result.publicUrl"
-                  @click="copyLink(result.publicUrl, 'public')"
+                  :disabled="!result.directDekUrl"
+                  @click="copyLink(result.directDekUrl, 'direct-dek')"
                 >
-                  <Check v-if="copied === 'public'" />
+                  <Check v-if="copied === 'direct-dek'" />
                   <Copy v-else />
-                  {{ copied === 'public' ? '已复制' : '复制无密码链接' }}
+                  {{ copied === 'direct-dek' ? '已复制' : '复制 DEK 直接分享' }}
                 </Button>
               </CardContent>
             </Card>
@@ -391,25 +424,25 @@ function resetForAnother(): void {
                     <KeyRound class="size-4" />
                   </div>
                   <span class="border border-white/10 px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">
-                    {{ result.passwordUrl ? 'available' : 'not created' }}
+                    {{ result.directPasswordUrl ? 'available' : 'not created' }}
                   </span>
                 </div>
-                <h2 class="text-base tracking-[-0.03em]">有密码链接</h2>
-                <p class="mt-2 min-h-10 text-[10px] leading-5 text-muted-foreground">
-                  密码按需求放在 URL 查询参数中。打开后客户端立即从地址栏移除密码。
+                <h2 class="text-base tracking-[-0.03em]">直接分享 · 密码</h2>
+                <p class="mt-2 min-h-14 text-[10px] leading-5 text-muted-foreground">
+                  密码位于查询参数，打开即可解密；持有链接的人可以直接看到密码。
                 </p>
                 <div class="mt-4 break-all border border-white/10 bg-black/30 p-3 text-[10px] leading-5 text-muted-foreground">
-                  {{ result.passwordUrl ?? '本次未设置剪贴板密码，因此没有密码入口。' }}
+                  {{ result.directPasswordUrl ?? '本次未设置剪贴板密码，未生成密码直接分享入口。' }}
                 </div>
                 <Button
                   class="mt-3 w-full"
                   variant="outline"
-                  :disabled="!result.passwordUrl"
-                  @click="copyLink(result.passwordUrl, 'password')"
+                  :disabled="!result.directPasswordUrl"
+                  @click="copyLink(result.directPasswordUrl, 'direct-password')"
                 >
-                  <Check v-if="copied === 'password'" />
+                  <Check v-if="copied === 'direct-password'" />
                   <Copy v-else />
-                  {{ copied === 'password' ? '已复制' : '复制有密码链接' }}
+                  {{ copied === 'direct-password' ? '已复制' : '复制密码直接分享' }}
                 </Button>
               </CardContent>
             </Card>
@@ -418,7 +451,7 @@ function resetForAnother(): void {
           <div class="mt-5 flex items-start gap-3 border border-amber-300/20 bg-amber-300/[0.04] p-4 text-[10px] leading-5 text-amber-200/85">
             <TriangleAlert class="mt-0.5 size-4 shrink-0" />
             <p>
-              无密码链接等同于访问凭证，任何拿到链接的人都能解密；有密码链接仍会把密码暴露给浏览器历史与初始静态请求日志。请不要通过不安全渠道分享。
+              无密码链接不会把密码放进 URL，但必须知道密码才能解密。两个“直接分享”入口都是持有即访问：DEK 版不会显示密码，密码版会直接暴露密码，并可能进入浏览器历史或初始静态请求日志。
             </p>
           </div>
 
@@ -438,7 +471,7 @@ function resetForAnother(): void {
             <p class="mt-3 leading-5">创建者删除凭据只保存在当前页面内存中。关闭页面后，游客剪贴板将无法再通过该凭据删除。</p>
             <div class="mt-3 flex items-center gap-2">
               <code class="min-w-0 flex-1 break-all border border-white/10 bg-black/30 p-2">{{ result.deleteToken }}</code>
-              <Button size="icon-sm" variant="outline" aria-label="复制删除凭据" @click="copyLink(result.deleteToken, 'public')">
+              <Button size="icon-sm" variant="outline" aria-label="复制删除凭据" @click="copyLink(result.deleteToken, 'delete')">
                 <Copy />
               </Button>
             </div>

@@ -16,6 +16,7 @@ export function formatBytes(bytes: number): string {
 }
 
 export function formatHours(hours: number): string {
+  if (hours === 0) return '永不过期'
   if (hours < 24) return `${hours} 小时`
   const days = hours / 24
   return Number.isInteger(days) ? `${days} 天` : `${days.toFixed(1)} 天`

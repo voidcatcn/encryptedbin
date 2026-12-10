@@ -25,8 +25,8 @@ interface RouteState {
 
 function fallbackConfig(): PublicConfig {
   return {
-    registrationEnabled: true,
-    guestPasteEnabled: true,
+    registrationEnabled: false,
+    guestPasteEnabled: false,
     passwordlessPasteEnabled: true,
     maxPasteBytes: 262_144,
     pasteTtlHours: 168,

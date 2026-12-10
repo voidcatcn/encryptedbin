@@ -44,7 +44,10 @@ const copied = ref(false)
 
 const isUnlocked = computed(() => Boolean(content.value))
 const needsPassword = computed(() => Boolean(paste.value?.hasPassword) && !isUnlocked.value)
-const expiresText = computed(() => (paste.value ? formatDate(paste.value.expiresAt) : ''))
+const expiresText = computed(() => {
+  if (!paste.value) return ''
+  return paste.value.expiresAt > 0 ? `${formatDate(paste.value.expiresAt)} 过期` : '永不过期'
+})
 
 onMounted(load)
 
@@ -59,7 +62,7 @@ async function load(): Promise<void> {
       password.value = props.initialPassword
       await unlockWithPassword()
     } else if (!paste.value.hasPassword) {
-      unlockError.value = '链接缺少本地解密密钥。无密码链接必须包含 #k= 片段。'
+      unlockError.value = '此链接不包含密码或本地密钥。请使用密码输入入口，或完整的 DEK 直接分享链接。'
     }
   } catch (cause) {
     error.value = cause instanceof ApiClientError ? cause.message : '读取剪贴板失败'
@@ -159,7 +162,7 @@ async function copyContent(): Promise<void> {
             <span class="size-1.5 rounded-full bg-[#c9ff45]" />
             {{ isUnlocked ? 'decrypted locally' : 'ciphertext received' }}
           </span>
-          <span class="inline-flex items-center gap-2"><Clock3 class="size-3" /> {{ expiresText }} 过期</span>
+          <span class="inline-flex items-center gap-2"><Clock3 class="size-3" /> {{ expiresText }}</span>
         </div>
 
         <section class="overflow-hidden border border-white/10 bg-[#0d0f0b]">
@@ -199,7 +202,7 @@ async function copyContent(): Promise<void> {
                   服务端只保存被密码包装的密钥。解密在浏览器内完成，密码不会提交给 Worker。
                 </template>
                 <template v-else>
-                  请使用创建时生成的完整无密码链接，其中 <code>#k=</code> 片段包含随机密钥。
+                  若使用 DEK 直接分享，请保留完整链接中的 <code>#k=</code> 片段；否则请使用创建时生成的无密码链接并输入密码。
                 </template>
               </p>
 

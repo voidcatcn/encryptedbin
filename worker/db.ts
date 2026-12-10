@@ -80,7 +80,7 @@ async function bootstrap(db: D1Database): Promise<void> {
         `INSERT OR IGNORE INTO settings
           (id, registration_enabled, guest_paste_enabled, passwordless_paste_enabled,
            default_algorithm, crypto_defaults, max_paste_bytes, paste_ttl_hours, updated_at)
-         VALUES (1, 1, 1, 1, 'argon2id', ?, ?, ?, ?)`,
+         VALUES (1, 0, 0, 1, 'argon2id', ?, ?, ?, ?)`,
       )
       .bind(settingsJson, DEFAULT_MAX_PASTE_BYTES, DEFAULT_PASTE_TTL_HOURS, now),
     db
@@ -203,8 +203,8 @@ export async function loadSettings(db: D1Database): Promise<AdminSettings> {
   const row = await db.prepare('SELECT * FROM settings WHERE id = 1').first<SettingsRow>()
   if (!row) {
     return {
-      registrationEnabled: true,
-      guestPasteEnabled: true,
+      registrationEnabled: false,
+      guestPasteEnabled: false,
       passwordlessPasteEnabled: true,
       maxPasteBytes: DEFAULT_MAX_PASTE_BYTES,
       pasteTtlHours: DEFAULT_PASTE_TTL_HOURS,
@@ -262,8 +262,8 @@ export function validateSettings(input: Partial<AdminSettings>): string | null {
   if (!Number.isInteger(input.maxPasteBytes) || input.maxPasteBytes! < 16_384 || input.maxPasteBytes! > 2_097_152) {
     return '单个剪贴板上限必须在 16 KiB–2 MiB 之间'
   }
-  if (!Number.isInteger(input.pasteTtlHours) || input.pasteTtlHours! < 1 || input.pasteTtlHours! > 8_760) {
-    return '过期时间必须在 1–8760 小时之间'
+  if (!Number.isInteger(input.pasteTtlHours) || input.pasteTtlHours! < 0 || input.pasteTtlHours! > 8_760) {
+    return '过期时间必须为 0（永不过期）或 1–8760 小时'
   }
   if (input.defaultAlgorithm !== 'argon2id' && input.defaultAlgorithm !== 'scrypt' && input.defaultAlgorithm !== 'aes256') {
     return '默认加密算法无效'

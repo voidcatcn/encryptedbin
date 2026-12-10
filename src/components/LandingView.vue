@@ -240,7 +240,7 @@ onUnmounted(() => {
             </div>
             <h3 class="mt-5 text-base tracking-[-0.03em]">密钥只走链接</h3>
             <p class="mt-3 text-xs leading-6 text-muted-foreground">
-              无密码链接把 DEK 放在 URL fragment；密码链接则用 Argon2id、scrypt 或 PBKDF2 派生 KEK。
+              无密码链接不携带密码，打开后输入密码；直接分享可携带 DEK fragment 或查询参数密码。
             </p>
           </article>
         </div>
@@ -261,10 +261,10 @@ onUnmounted(() => {
             账号密码使用 Argon2id 单向哈希，账号 ID 与用户名不可变；密码变更只替换哈希并撤销旧会话。
           </p>
           <p class="border-l-2 border-black/20 pl-4">
-            无密码链接携带的随机密钥位于 <code class="font-semibold">#</code> 后，不会随 HTTP 请求发送给服务器。
+            无密码链接不会把密码放进 URL；输入密码后才在浏览器内派生 KEK。
           </p>
           <p class="border-l-2 border-black/20 pl-4">
-            按要求，有密码链接使用查询参数携带密码；打开后客户端会立即从地址栏移除密码并仅在内存中派生密钥。
+            直接分享支持两种入口：DEK 位于 <code class="font-semibold">#</code> 后，或密码位于查询参数中并由客户端解密后立即移除。
           </p>
         </div>
       </div>

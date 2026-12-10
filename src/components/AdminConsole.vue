@@ -315,8 +315,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="bg-[#0d0f0b] p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-sm tracking-[-0.025em]">允许无密码剪贴板</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">允许创建仅携带 URL fragment 随机密钥的公开入口。</p>
+                    <h2 class="text-sm tracking-[-0.025em]">允许 DEK 直接分享</h2>
+                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">允许创建无密码剪贴板，并为密码剪贴板生成不含密码的 DEK 直接分享链接。</p>
                   </div>
                   <Switch v-model="settingsDraft.passwordlessPasteEnabled" />
                 </div>
@@ -343,7 +343,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <Label for="ttl" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   过期时间 / 小时
                 </Label>
-                <Input id="ttl" v-model.number="settingsDraft.pasteTtlHours" type="number" min="1" max="8760" />
+                <Input id="ttl" v-model.number="settingsDraft.pasteTtlHours" type="number" min="0" max="8760" />
+                <p class="text-[10px] leading-4 text-muted-foreground">填 0 表示永不过期；其他值范围为 1–8760 小时。</p>
               </div>
             </section>
           </TabsContent>

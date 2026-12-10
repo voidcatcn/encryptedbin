@@ -29,8 +29,8 @@ export const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,
   `CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    registration_enabled INTEGER NOT NULL DEFAULT 1,
-    guest_paste_enabled INTEGER NOT NULL DEFAULT 1,
+    registration_enabled INTEGER NOT NULL DEFAULT 0,
+    guest_paste_enabled INTEGER NOT NULL DEFAULT 0,
     passwordless_paste_enabled INTEGER NOT NULL DEFAULT 1,
     default_algorithm TEXT NOT NULL DEFAULT 'argon2id',
     crypto_defaults TEXT NOT NULL,
@@ -41,7 +41,7 @@ export const SCHEMA_STATEMENTS = [
   `INSERT OR IGNORE INTO settings (
     id, registration_enabled, guest_paste_enabled, passwordless_paste_enabled,
     default_algorithm, crypto_defaults, max_paste_bytes, paste_ttl_hours, updated_at
-  ) VALUES (1, 1, 1, 1, 'argon2id', '${settingsSeed}', 262144, 168, strftime('%s','now') * 1000)`,
+  ) VALUES (1, 0, 0, 1, 'argon2id', '${settingsSeed}', 262144, 168, strftime('%s','now') * 1000)`,
   `CREATE TABLE IF NOT EXISTS pastes (
     id TEXT PRIMARY KEY,
     ciphertext TEXT NOT NULL,
