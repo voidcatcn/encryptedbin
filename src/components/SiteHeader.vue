@@ -21,12 +21,17 @@ defineProps<{
 
 const { locale } = useI18n()
 const languages: Array<{ value: AppLocale; label: string }> = [
-  { value: 'zh-CN', label: '中文' },
+  { value: 'zh-CN', label: '简体中文' },
+  { value: 'zh-TW', label: '繁體中文' },
   { value: 'en-US', label: 'English' },
+  { value: 'ja-JP', label: '日本語' },
+  { value: 'ko-KR', label: '한국어' },
+  { value: 'es-ES', label: 'Español' },
+  { value: 'fr-FR', label: 'Français' },
 ]
 
-function changeLocale(value: AppLocale): void {
-  setLocale(value)
+async function changeLocale(value: AppLocale): Promise<void> {
+  await setLocale(value)
 }
 
 const emit = defineEmits<{
