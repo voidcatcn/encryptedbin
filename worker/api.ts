@@ -113,7 +113,7 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
     if (path === '/api/admin/settings') {
       if (request.method === 'GET') return await handleGetSettings(request, env)
       if (request.method === 'PUT') return await handleUpdateSettings(request, env)
-      throw new HttpError(405, '请求方法不受支持')
+      throw new HttpError(405, 'method_not_allowed')
     }
 
     if (path === '/api/pastes') {
@@ -125,22 +125,22 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
     if (pasteMatch) {
       if (request.method === 'GET') return await handleGetPaste(pasteMatch[1], env)
       if (request.method === 'DELETE') return await handleDeletePaste(request, pasteMatch[1], env)
-      throw new HttpError(405, '请求方法不受支持')
+      throw new HttpError(405, 'method_not_allowed')
     }
 
-    throw new HttpError(404, '接口不存在')
+    throw new HttpError(404, 'api_not_found')
   } catch (error) {
     if (error instanceof HttpError) {
-      return json({ error: error.message }, { status: error.status })
+      return json({ error: error.message, code: error.code }, { status: error.status })
     }
     console.error('Unhandled API error', error)
-    return json({ error: '服务暂时不可用' }, { status: 500 })
+    return json({ error: 'Service temporarily unavailable', code: 'internal_error' }, { status: 500 })
   }
 }
 
 function assertSafeRequest(request: Request): void {
   if (request.headers.get('Sec-Fetch-Site') === 'cross-site') {
-    throw new HttpError(403, '拒绝跨站请求')
+    throw new HttpError(403, 'cross_site_forbidden')
   }
 }
 
@@ -152,7 +152,7 @@ async function handleConfig(env: WorkerEnv): Promise<Response> {
 async function handleLogin(request: Request, env: WorkerEnv): Promise<Response> {
   const body = await readJson<LoginRequest>(request, 32_768)
   if (typeof body.username !== 'string' || typeof body.password !== 'string') {
-    throw new HttpError(400, '用户名或密码格式无效')
+    throw new HttpError(400, 'invalid_credentials_payload')
   }
 
   const username = normalizeUsername(body.username)
@@ -161,7 +161,7 @@ async function handleLogin(request: Request, env: WorkerEnv): Promise<Response> 
   const valid = await verifyPassword(body.password, passwordHash)
 
   if (!user || !valid) {
-    throw new HttpError(401, '用户名或密码错误')
+    throw new HttpError(401, 'invalid_credentials')
   }
 
   const token = await createSession(env.DB, user.id)
@@ -174,12 +174,12 @@ async function handleLogin(request: Request, env: WorkerEnv): Promise<Response> 
 async function handleRegister(request: Request, env: WorkerEnv): Promise<Response> {
   const settings = await loadSettings(env.DB)
   if (!settings.registrationEnabled) {
-    throw new HttpError(403, '当前未开放注册')
+    throw new HttpError(403, 'registration_closed')
   }
 
   const body = await readJson<LoginRequest>(request, 32_768)
   if (typeof body.username !== 'string' || typeof body.password !== 'string') {
-    throw new HttpError(400, '用户名或密码格式无效')
+    throw new HttpError(400, 'invalid_credentials_payload')
   }
 
   const username = normalizeUsername(body.username)
@@ -204,7 +204,7 @@ async function handleRegister(request: Request, env: WorkerEnv): Promise<Respons
       .run()
   } catch (error) {
     if (String(error).includes('UNIQUE')) {
-      throw new HttpError(409, '用户名已被占用')
+      throw new HttpError(409, 'username_taken')
     }
     throw error
   }
@@ -244,12 +244,12 @@ async function handleChangePassword(request: Request, env: WorkerEnv): Promise<R
   const body = await readJson<ChangePasswordRequest>(request, 32_768)
 
   if (typeof body.currentPassword !== 'string' || typeof body.newPassword !== 'string') {
-    throw new HttpError(400, '密码格式无效')
+    throw new HttpError(400, 'invalid_password_payload')
   }
 
   const currentValid = await verifyPassword(body.currentPassword, user.password_hash)
-  if (!currentValid) throw new HttpError(400, '当前密码不正确')
-  if (body.currentPassword === body.newPassword) throw new HttpError(400, '新密码不能与当前密码相同')
+  if (!currentValid) throw new HttpError(400, 'current_password_wrong')
+  if (body.currentPassword === body.newPassword) throw new HttpError(400, 'password_unchanged')
 
   const passwordError = validateAccountPassword(body.newPassword)
   if (passwordError) throw new HttpError(400, passwordError)
@@ -350,14 +350,14 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
   const user = await getSessionUser(request, env.DB)
 
   if (!user && !settings.guestPasteEnabled) {
-    throw new HttpError(403, '当前仅允许登录用户创建剪贴板')
+    throw new HttpError(403, 'guest_paste_disabled')
   }
 
   const body = await readJson<CreatePasteRequest>(request, MAX_JSON_BODY)
   validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
 
   if (!body.hasPassword && !settings.passwordlessPasteEnabled) {
-    throw new HttpError(403, '当前未开放无密码剪贴板')
+    throw new HttpError(403, 'passwordless_disabled')
   }
 
   const ciphertextBytes = decodeBase64Url(body.ciphertext)
@@ -410,11 +410,11 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
 
 async function handleGetPaste(id: string, env: WorkerEnv): Promise<Response> {
   const row = await env.DB.prepare('SELECT * FROM pastes WHERE id = ?').bind(id).first<PasteRow>()
-  if (!row) throw new HttpError(404, '剪贴板不存在')
+  if (!row) throw new HttpError(404, 'paste_not_found')
 
   if (row.expires_at > 0 && row.expires_at <= Date.now()) {
     await env.DB.prepare('DELETE FROM pastes WHERE id = ?').bind(id).run()
-    throw new HttpError(410, '剪贴板已过期')
+    throw new HttpError(410, 'paste_expired')
   }
 
   let passwordEnvelope: PasswordEnvelope | null = null
@@ -427,7 +427,7 @@ async function handleGetPaste(id: string, env: WorkerEnv): Promise<Response> {
       !row.password_kdf_params ||
       !isEncryptionAlgorithm(row.password_algorithm)
     ) {
-      throw new HttpError(500, '剪贴板密码数据损坏')
+      throw new HttpError(500, 'paste_corrupt')
     }
     passwordEnvelope = {
       wrappedKey: row.wrapped_key,
@@ -455,7 +455,7 @@ async function handleDeletePaste(request: Request, id: string, env: WorkerEnv): 
     .prepare('SELECT owner_id, delete_token_hash FROM pastes WHERE id = ?')
     .bind(id)
     .first<{ owner_id: string | null; delete_token_hash: string }>()
-  if (!row) throw new HttpError(404, '剪贴板不存在')
+  if (!row) throw new HttpError(404, 'paste_not_found')
 
   const user = await getSessionUser(request, env.DB)
   const providedToken = request.headers.get('X-Delete-Token')?.trim()
@@ -465,7 +465,7 @@ async function handleDeletePaste(request: Request, id: string, env: WorkerEnv): 
     Boolean(user && row.owner_id === user.id) ||
     Boolean(providedHash && providedHash === row.delete_token_hash)
 
-  if (!canDelete) throw new HttpError(403, '无权删除此剪贴板')
+  if (!canDelete) throw new HttpError(403, 'delete_forbidden')
 
   await env.DB.prepare('DELETE FROM pastes WHERE id = ?').bind(id).run()
   return json({ ok: true })
@@ -482,30 +482,30 @@ function validatePastePayload(
     typeof body.contentIv !== 'string' ||
     typeof body.hasPassword !== 'boolean'
   ) {
-    throw new HttpError(400, '剪贴板数据格式无效')
+    throw new HttpError(400, 'invalid_paste_payload')
   }
 
   const ciphertext = decodeBase64Url(body.ciphertext)
   const contentIv = decodeBase64Url(body.contentIv)
   if (ciphertext.byteLength > maxEncryptedBytes + 64) {
-    throw new HttpError(413, '剪贴板内容超过当前上限')
+    throw new HttpError(413, 'paste_too_large')
   }
   if (contentIv.byteLength !== 12) {
-    throw new HttpError(400, '内容 IV 长度无效')
+    throw new HttpError(400, 'invalid_content_iv')
   }
 
   if (!body.hasPassword) {
-    if (!passwordlessEnabled) throw new HttpError(403, '当前未开放无密码剪贴板')
-    if (body.passwordEnvelope !== null) throw new HttpError(400, '密码信封格式无效')
+    if (!passwordlessEnabled) throw new HttpError(403, 'passwordless_disabled')
+    if (body.passwordEnvelope !== null) throw new HttpError(400, 'invalid_password_envelope')
     return
   }
 
   const envelope = body.passwordEnvelope
   if (!envelope || typeof envelope !== 'object') {
-    throw new HttpError(400, '密码信封缺失')
+    throw new HttpError(400, 'password_envelope_missing')
   }
   if (!isEncryptionAlgorithm(envelope.algorithm)) {
-    throw new HttpError(400, '密码加密算法无效')
+    throw new HttpError(400, 'invalid_password_algorithm')
   }
   const paramsError = validateCryptoParams(envelope.algorithm, envelope.kdfParams)
   if (paramsError) throw new HttpError(400, paramsError)
@@ -515,27 +515,27 @@ function validatePastePayload(
     typeof envelope.wrapIv !== 'string' ||
     typeof envelope.salt !== 'string'
   ) {
-    throw new HttpError(400, '密码信封格式无效')
+    throw new HttpError(400, 'invalid_password_envelope')
   }
 
   const wrappedKey = decodeBase64Url(envelope.wrappedKey)
   const wrapIv = decodeBase64Url(envelope.wrapIv)
   const salt = decodeBase64Url(envelope.salt)
-  if (wrappedKey.byteLength !== 48) throw new HttpError(400, '包装密钥长度无效')
-  if (wrapIv.byteLength !== 12) throw new HttpError(400, '包装 IV 长度无效')
-  if (salt.byteLength !== 16) throw new HttpError(400, 'KDF 盐长度无效')
+  if (wrappedKey.byteLength !== 48) throw new HttpError(400, 'invalid_wrapped_key_length')
+  if (wrapIv.byteLength !== 12) throw new HttpError(400, 'invalid_wrap_iv_length')
+  if (salt.byteLength !== 16) throw new HttpError(400, 'invalid_kdf_salt_length')
 }
 
 async function requireUser(request: Request, env: WorkerEnv): Promise<UserRow> {
   const user = await getSessionUser(request, env.DB)
-  if (!user) throw new HttpError(401, '请先登录')
+  if (!user) throw new HttpError(401, 'auth_required')
   return user
 }
 
 async function requireAdmin(request: Request, env: WorkerEnv): Promise<UserRow> {
   const user = await requireUser(request, env)
-  if (user.role !== 'admin') throw new HttpError(403, '需要管理员权限')
-  if (user.force_password_change) throw new HttpError(403, '请先更改初始密码')
+  if (user.role !== 'admin') throw new HttpError(403, 'admin_required')
+  if (user.force_password_change) throw new HttpError(403, 'password_change_required')
   return user
 }
 

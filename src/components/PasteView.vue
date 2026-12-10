@@ -14,9 +14,11 @@ import {
   ShieldCheck,
   Unlock,
 } from '@lucide/vue'
-import { api, ApiClientError } from '@/lib/api'
+import { useI18n } from 'vue-i18n'
+import { api } from '@/lib/api'
 import { decryptPasteWithKey, decryptPasteWithPassword } from '@/lib/crypto'
 import { formatDate } from '@/lib/format'
+import { useApiError } from '@/composables/useApiError'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,6 +28,9 @@ const props = defineProps<{
   initialPassword: string
   publicKey: string
 }>()
+
+const { t, locale } = useI18n()
+const apiError = useApiError()
 
 const emit = defineEmits<{
   back: []
@@ -46,7 +51,9 @@ const isUnlocked = computed(() => Boolean(content.value))
 const needsPassword = computed(() => Boolean(paste.value?.hasPassword) && !isUnlocked.value)
 const expiresText = computed(() => {
   if (!paste.value) return ''
-  return paste.value.expiresAt > 0 ? `${formatDate(paste.value.expiresAt)} 过期` : '永不过期'
+  return paste.value.expiresAt > 0
+    ? t('common.expiresAt', { date: formatDate(paste.value.expiresAt, locale.value) })
+    : t('common.never')
 })
 
 onMounted(load)
@@ -62,10 +69,10 @@ async function load(): Promise<void> {
       password.value = props.initialPassword
       await unlockWithPassword()
     } else if (!paste.value.hasPassword) {
-      unlockError.value = '此链接不包含密码或本地密钥。请使用密码输入入口，或完整的 DEK 直接分享链接。'
+      unlockError.value = t('paste.missingKeyError')
     }
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : '读取剪贴板失败'
+    error.value = apiError(cause)
   } finally {
     loading.value = false
   }
@@ -78,7 +85,7 @@ async function unlockWithPublicKey(): Promise<void> {
   try {
     content.value = await decryptPasteWithKey(paste.value, props.publicKey)
   } catch {
-    unlockError.value = '链接密钥无效，或密文已损坏。'
+    unlockError.value = t('paste.invalidKey')
   } finally {
     decrypting.value = false
   }
@@ -86,7 +93,7 @@ async function unlockWithPublicKey(): Promise<void> {
 
 async function unlockWithPassword(): Promise<void> {
   if (!paste.value || !password.value) {
-    unlockError.value = '请输入剪贴板密码'
+    unlockError.value = t('paste.passwordPlaceholder')
     return
   }
   decrypting.value = true
@@ -96,7 +103,7 @@ async function unlockWithPassword(): Promise<void> {
     password.value = ''
     removePasswordFromAddressBar()
   } catch {
-    unlockError.value = '密码不正确，或剪贴板已损坏。'
+    unlockError.value = t('paste.wrongPassword')
   } finally {
     decrypting.value = false
   }
@@ -139,28 +146,28 @@ async function copyContent(): Promise<void> {
         @click="emit('back')"
       >
         <ArrowLeft class="size-3.5" />
-        返回首页
+        {{ $t('paste.back') }}
       </button>
 
       <div v-if="loading" class="grid min-h-[420px] place-items-center border border-border bg-card">
         <div class="text-center">
           <LoaderCircle class="mx-auto size-6 animate-spin text-accent" />
-          <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Fetching ciphertext</p>
+          <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('paste.fetching') }}</p>
         </div>
       </div>
 
       <div v-else-if="error" class="border border-border bg-card p-8 text-center sm:p-14">
         <ShieldAlert class="mx-auto size-8 text-destructive" />
-        <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.05em]">无法打开剪贴板</h1>
+        <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.05em]">{{ $t('paste.errorTitle') }}</h1>
         <p class="mt-3 text-sm leading-7 text-muted-foreground">{{ error }}</p>
-        <Button class="mt-7 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">返回首页</Button>
+        <Button class="mt-7 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">{{ $t('common.returnHome') }}</Button>
       </div>
 
       <template v-else-if="paste">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
           <span class="inline-flex items-center gap-2">
             <span class="size-1.5 rounded-full bg-accent" />
-            {{ isUnlocked ? 'decrypted locally' : 'ciphertext received' }}
+            {{ isUnlocked ? $t('paste.decryptedLocally') : $t('paste.ciphertextReceived') }}
           </span>
           <span class="inline-flex items-center gap-2"><Clock3 class="size-3" /> {{ expiresText }}</span>
         </div>
@@ -169,7 +176,7 @@ async function copyContent(): Promise<void> {
           <div class="flex items-center justify-between border-b border-border px-4 py-3 sm:px-5">
             <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
               <component :is="isUnlocked ? Unlock : LockKeyhole" class="size-3.5 text-accent" />
-              {{ isUnlocked ? 'plaintext / local view' : 'ciphertext / locked' }}
+              {{ isUnlocked ? $t('paste.plaintextLocal') : $t('paste.locked') }}
             </div>
             <span class="text-[9px] uppercase tracking-wider text-muted-foreground">{{ paste.id }}</span>
           </div>
@@ -178,12 +185,12 @@ async function copyContent(): Promise<void> {
             <div class="mb-4 flex items-center justify-between gap-3">
               <div class="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-accent">
                 <ShieldCheck class="size-3.5" />
-                AES-256-GCM authenticated
+                {{ $t('paste.authenticated') }}
               </div>
               <Button variant="outline" size="sm" class="border-border bg-transparent" @click="copyContent">
                 <Check v-if="copied" />
                 <Copy v-else />
-                {{ copied ? '已复制' : '复制' }}
+                {{ copied ? $t('paste.copied') : $t('paste.copy') }}
               </Button>
             </div>
             <pre class="paper-lines min-h-[320px] whitespace-pre-wrap break-words border border-border bg-background/65 p-6 font-sans text-sm leading-8 text-foreground">{{ content }}</pre>
@@ -195,33 +202,33 @@ async function copyContent(): Promise<void> {
                 <KeyRound class="size-5" />
               </div>
               <h1 class="display-serif mt-6 text-center text-4xl font-semibold tracking-[-0.05em]">
-                {{ needsPassword ? '需要剪贴板密码' : '缺少本地解密密钥' }}
+                {{ needsPassword ? $t('paste.passwordTitle') : $t('paste.missingKeyTitle') }}
               </h1>
               <p class="mt-3 text-center text-sm leading-7 text-muted-foreground">
                 <template v-if="needsPassword">
-                  服务端只保存被密码包装的密钥。解密在浏览器内完成，密码不会提交给 Worker。
+                  {{ $t('paste.passwordBody') }}
                 </template>
                 <template v-else>
-                  若使用 DEK 直接分享，请保留完整链接中的 <code>#k=</code> 片段；否则请使用创建时生成的无密码链接并输入密码。
+                  {{ $t('paste.missingKeyBody') }}
                 </template>
               </p>
 
               <form v-if="needsPassword" class="mt-7 space-y-3" @submit.prevent="unlockWithPassword">
                 <Label for="paste-password" class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  Paste password
+                  {{ $t('paste.passwordLabel') }}
                 </Label>
                 <Input
                   id="paste-password"
                   v-model="password"
                   type="password"
                   autocomplete="off"
-                  placeholder="输入创建时设置的密码"
+                  :placeholder="$t('paste.passwordPlaceholder')"
                   class="h-11 bg-background/80"
                 />
                 <Button type="submit" class="h-10 w-full bg-accent text-accent-foreground hover:bg-accent/90" :disabled="decrypting">
                   <LoaderCircle v-if="decrypting" class="animate-spin" />
                   <Unlock v-else />
-                  在本地解锁
+                  {{ $t('paste.unlock') }}
                 </Button>
               </form>
 
@@ -235,11 +242,11 @@ async function copyContent(): Promise<void> {
         <div class="mt-5 flex flex-col gap-3 sm:flex-row">
           <Button class="h-10 flex-1 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('create')">
             <Clipboard />
-            创建自己的加密剪贴板
+            {{ $t('paste.createOwn') }}
           </Button>
           <Button variant="outline" class="h-10 flex-1 border-border bg-transparent" @click="emit('back')">
             <ArrowLeft />
-            返回 EncryptedBin
+            {{ $t('paste.backToSite') }}
           </Button>
         </div>
       </template>

@@ -80,6 +80,7 @@ export interface AdminUserRow {
 
 export interface ApiErrorBody {
   error: string
+  code: string
 }
 
 export interface LoginRequest {

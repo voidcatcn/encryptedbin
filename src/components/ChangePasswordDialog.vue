@@ -2,7 +2,9 @@
 import { ref } from 'vue'
 import type { AuthUser } from '@shared/types'
 import { LoaderCircle, LockKeyhole, LogOut, ShieldAlert } from '@lucide/vue'
-import { api, ApiClientError } from '@/lib/api'
+import { useI18n } from 'vue-i18n'
+import { api } from '@/lib/api'
+import { useApiError } from '@/composables/useApiError'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -18,6 +20,8 @@ const emit = defineEmits<{
   logout: []
 }>()
 
+const { t } = useI18n()
+const apiError = useApiError()
 const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
@@ -27,11 +31,11 @@ const error = ref('')
 async function submit(): Promise<void> {
   error.value = ''
   if (!currentPassword.value || !newPassword.value) {
-    error.value = '请填写当前密码和新密码'
+    error.value = t('changePassword.fillRequired')
     return
   }
   if (newPassword.value !== confirmPassword.value) {
-    error.value = '两次输入的新密码不一致'
+    error.value = t('changePassword.mismatch')
     return
   }
 
@@ -46,7 +50,7 @@ async function submit(): Promise<void> {
     confirmPassword.value = ''
     emit('changed', result.user)
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : '密码更新失败'
+    error.value = apiError(cause)
   } finally {
     loading.value = false
   }
@@ -65,12 +69,12 @@ async function submit(): Promise<void> {
           <div class="grid size-10 place-items-center border border-accent/35 text-accent">
             <ShieldAlert class="size-4" />
           </div>
-          <span class="font-mono text-[9px] uppercase tracking-[0.15em] text-accent">Required action</span>
+          <span class="font-mono text-[9px] uppercase tracking-[0.15em] text-accent">{{ $t('changePassword.action') }}</span>
         </div>
         <DialogHeader class="space-y-1.5 text-left">
-          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">首次进入必须更改密码</DialogTitle>
+          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">{{ $t('changePassword.title') }}</DialogTitle>
           <DialogDescription class="text-xs leading-6 text-muted-foreground">
-            当前账号仍在使用部署初始密码。完成更改前，管理控制台保持锁定。
+            {{ $t('changePassword.description') }}
           </DialogDescription>
         </DialogHeader>
       </div>
@@ -78,20 +82,20 @@ async function submit(): Promise<void> {
       <form class="space-y-4 p-6" @submit.prevent="submit">
         <div class="space-y-2">
           <Label for="current-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            当前密码
+            {{ $t('changePassword.currentPassword') }}
           </Label>
           <Input id="current-password" v-model="currentPassword" type="password" autocomplete="current-password" class="h-10 bg-background" />
         </div>
         <div class="space-y-2">
           <Label for="new-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            新密码
+            {{ $t('changePassword.newPassword') }}
           </Label>
           <Input id="new-password" v-model="newPassword" type="password" autocomplete="new-password" class="h-10 bg-background" />
-          <p class="text-[10px] leading-5 text-muted-foreground">至少 12 个字符，新密码将使用 Argon2id 重新哈希。</p>
+          <p class="text-[10px] leading-5 text-muted-foreground">{{ $t('changePassword.newPasswordHint') }}</p>
         </div>
         <div class="space-y-2">
           <Label for="confirm-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            确认新密码
+            {{ $t('changePassword.confirmPassword') }}
           </Label>
           <Input id="confirm-password" v-model="confirmPassword" type="password" autocomplete="new-password" class="h-10 bg-background" />
         </div>
@@ -103,13 +107,13 @@ async function submit(): Promise<void> {
         <Button type="submit" class="h-10 w-full bg-accent text-accent-foreground hover:bg-accent/90" :disabled="loading">
           <LoaderCircle v-if="loading" class="animate-spin" />
           <LockKeyhole v-else />
-          更新密码并继续
+          {{ $t('changePassword.submit') }}
         </Button>
 
         <DialogFooter class="sm:justify-center">
           <Button type="button" variant="ghost" class="text-xs text-muted-foreground" @click="emit('logout')">
             <LogOut />
-            退出当前账号
+            {{ $t('changePassword.logout') }}
           </Button>
         </DialogFooter>
       </form>

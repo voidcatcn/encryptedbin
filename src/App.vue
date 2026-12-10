@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { AuthUser, PublicConfig } from '@shared/types'
 import { cloneCryptoDefaults } from '@shared/crypto'
+import { useI18n } from 'vue-i18n'
 import { KeyRound } from '@lucide/vue'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ function fallbackConfig(): PublicConfig {
   }
 }
 
+const { t, locale } = useI18n()
 const booting = ref(true)
 const config = ref<PublicConfig>(fallbackConfig())
 const user = ref<AuthUser | null>(null)
@@ -43,6 +45,17 @@ const authOpen = ref(false)
 const passwordOpen = ref(false)
 
 const activeView = computed(() => route.value.view)
+
+watch(
+  locale,
+  (value) => {
+    document.documentElement.lang = value
+    document.title = t('meta.title')
+    const description = document.querySelector('meta[name="description"]')
+    description?.setAttribute('content', t('meta.description'))
+  },
+  { immediate: true },
+)
 
 onMounted(async () => {
   window.addEventListener('popstate', syncRoute)
@@ -129,7 +142,7 @@ async function logout(): Promise<void> {
     href="#main-content"
     class="fixed left-4 top-4 z-[100] -translate-y-24 bg-foreground px-4 py-3 text-sm text-background transition-transform focus:translate-y-0"
   >
-    跳到主要内容
+    {{ $t('common.skipToContent') }}
   </a>
 
   <div v-if="booting" class="grid min-h-[100dvh] place-items-center bg-background">
@@ -138,7 +151,7 @@ async function logout(): Promise<void> {
         <span class="font-heading text-2xl font-semibold">E</span>
         <span class="absolute -right-1.5 -top-1.5 size-3 rounded-full bg-accent" />
       </div>
-      <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Booting local cipher</p>
+      <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{{ $t('boot.title') }}</p>
       <div class="mx-auto mt-4 h-px w-44 overflow-hidden bg-border">
         <div class="h-full w-1/3 animate-[signal-pulse_1.2s_ease-in-out_infinite] bg-accent" />
       </div>
@@ -191,10 +204,10 @@ async function logout(): Promise<void> {
           <div class="mx-auto grid size-12 place-items-center border border-accent/30 bg-accent/[0.06] text-accent">
             <KeyRound class="size-5" />
           </div>
-          <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.05em]">需要管理员登录</h1>
-          <p class="mt-3 text-sm leading-7 text-muted-foreground">控制台只对管理员账号开放。</p>
+          <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.05em]">{{ $t('admin.adminRequiredTitle') }}</h1>
+          <p class="mt-3 text-sm leading-7 text-muted-foreground">{{ $t('admin.adminRequiredBody') }}</p>
           <Button class="mt-7 bg-accent text-accent-foreground hover:bg-accent/90" @click="authOpen = true">
-            登录管理员账号
+            {{ $t('auth.loginTab') }}
           </Button>
         </div>
       </main>

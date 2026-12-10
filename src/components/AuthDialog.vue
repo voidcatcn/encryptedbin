@@ -2,7 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import type { AuthUser, PublicConfig } from '@shared/types'
 import { Eye, EyeOff, LoaderCircle, LockKeyhole, ShieldCheck } from '@lucide/vue'
-import { api, ApiClientError } from '@/lib/api'
+import { useI18n } from 'vue-i18n'
+import { api } from '@/lib/api'
+import { useApiError } from '@/composables/useApiError'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -19,6 +21,8 @@ const emit = defineEmits<{
   success: [user: AuthUser]
 }>()
 
+const { t } = useI18n()
+const apiError = useApiError()
 const mode = ref<'login' | 'register'>('login')
 const username = ref('')
 const password = ref('')
@@ -45,7 +49,7 @@ function setOpen(value: boolean): void {
 async function submit(): Promise<void> {
   error.value = ''
   if (!username.value.trim() || !password.value) {
-    error.value = '请填写用户名和密码'
+    error.value = t('auth.fillRequired')
     return
   }
 
@@ -58,7 +62,7 @@ async function submit(): Promise<void> {
     emit('update:open', false)
     password.value = ''
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : '操作失败，请稍后重试'
+    error.value = apiError(cause)
   } finally {
     loading.value = false
   }
@@ -73,12 +77,12 @@ async function submit(): Promise<void> {
           <div class="grid size-10 place-items-center bg-foreground text-background">
             <LockKeyhole class="size-4" />
           </div>
-          <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Account access</span>
+          <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{{ $t('auth.accessLabel') }}</span>
         </div>
         <DialogHeader class="space-y-1.5 text-left">
-          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">进入控制区</DialogTitle>
+          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">{{ $t('auth.title') }}</DialogTitle>
           <DialogDescription class="text-xs leading-6 text-muted-foreground">
-            账号密码使用 Argon2id 哈希。登录只验证身份，不参与剪贴板解密。
+            {{ $t('auth.description') }}
           </DialogDescription>
         </DialogHeader>
       </div>
@@ -86,14 +90,14 @@ async function submit(): Promise<void> {
       <div class="p-6">
         <Tabs v-model="mode" class="gap-5">
           <TabsList class="w-full border border-border bg-muted/60">
-            <TabsTrigger value="login">登录</TabsTrigger>
-            <TabsTrigger value="register" :disabled="!canRegister">注册</TabsTrigger>
+            <TabsTrigger value="login">{{ $t('auth.loginTab') }}</TabsTrigger>
+            <TabsTrigger value="register" :disabled="!canRegister">{{ $t('auth.registerTab') }}</TabsTrigger>
           </TabsList>
 
           <form class="space-y-4" @submit.prevent="submit">
             <div class="space-y-2">
               <Label for="auth-username" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                Username
+                {{ $t('auth.username') }}
               </Label>
               <Input
                 id="auth-username"
@@ -107,14 +111,14 @@ async function submit(): Promise<void> {
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <Label for="auth-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                  Password
+                  {{ $t('auth.password') }}
                 </Label>
                 <button
                   type="button"
                   class="text-[10px] text-muted-foreground transition-colors hover:text-foreground"
                   @click="showPassword = !showPassword"
                 >
-                  {{ showPassword ? '隐藏' : '显示' }}
+                  {{ showPassword ? $t('auth.hide') : $t('auth.show') }}
                 </button>
               </div>
               <div class="relative">
@@ -132,7 +136,7 @@ async function submit(): Promise<void> {
                 />
               </div>
               <p v-if="mode === 'register'" class="text-[10px] leading-5 text-muted-foreground">
-                密码至少 12 个字符；用户名创建后不可修改。
+                {{ $t('auth.registerHint') }}
               </p>
             </div>
 
@@ -147,11 +151,11 @@ async function submit(): Promise<void> {
             >
               <LoaderCircle v-if="loading" class="animate-spin" />
               <ShieldCheck v-else />
-              {{ mode === 'login' ? '验证并登录' : '创建账号' }}
+              {{ mode === 'login' ? $t('auth.submitLogin') : $t('auth.submitRegister') }}
             </Button>
 
             <p v-if="!canRegister" class="text-center text-[10px] leading-5 text-muted-foreground">
-              管理员已关闭公开注册。你仍可使用已有账号登录。
+              {{ $t('auth.registrationClosed') }}
             </p>
           </form>
         </Tabs>

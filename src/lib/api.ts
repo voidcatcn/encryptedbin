@@ -15,6 +15,7 @@ export class ApiClientError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly code: string = 'internal_error',
   ) {
     super(message)
     this.name = 'ApiClientError'
@@ -33,12 +34,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       },
     })
   } catch {
-    throw new ApiClientError('无法连接到服务，请稍后重试', 0)
+    throw new ApiClientError('Unable to reach the service', 0, 'network_error')
   }
 
-  const data = (await response.json().catch(() => ({}))) as T & { error?: string }
+  const data = (await response.json().catch(() => ({}))) as T & { error?: string; code?: string }
   if (!response.ok) {
-    throw new ApiClientError(data.error || '请求失败', response.status)
+    throw new ApiClientError(data.error || 'Request failed', response.status, data.code || 'internal_error')
   }
   return data
 }

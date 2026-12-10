@@ -22,7 +22,7 @@ function update(key: string, value: string | number): void {
 <template>
   <div v-if="algorithm === 'argon2id'" class="grid grid-cols-3 gap-2">
     <div class="space-y-1.5">
-      <Label :for="`${idPrefix}-memory`" class="text-[10px] uppercase tracking-wider text-muted-foreground">Memory / KiB</Label>
+      <Label :for="`${idPrefix}-memory`" class="text-[10px] uppercase tracking-wider text-muted-foreground">{{ $t('crypto.fields.memory') }}</Label>
       <Input
         :id="`${idPrefix}-memory`"
         type="number"
@@ -34,7 +34,7 @@ function update(key: string, value: string | number): void {
       />
     </div>
     <div class="space-y-1.5">
-      <Label :for="`${idPrefix}-iterations`" class="text-[10px] uppercase tracking-wider text-muted-foreground">Iterations</Label>
+      <Label :for="`${idPrefix}-iterations`" class="text-[10px] uppercase tracking-wider text-muted-foreground">{{ $t('crypto.fields.iterations') }}</Label>
       <Input
         :id="`${idPrefix}-iterations`"
         type="number"
@@ -45,7 +45,7 @@ function update(key: string, value: string | number): void {
       />
     </div>
     <div class="space-y-1.5">
-      <Label :for="`${idPrefix}-parallelism`" class="text-[10px] uppercase tracking-wider text-muted-foreground">Parallel</Label>
+      <Label :for="`${idPrefix}-parallelism`" class="text-[10px] uppercase tracking-wider text-muted-foreground">{{ $t('crypto.fields.parallelism') }}</Label>
       <Input
         :id="`${idPrefix}-parallelism`"
         type="number"
@@ -59,7 +59,7 @@ function update(key: string, value: string | number): void {
 
   <div v-else-if="algorithm === 'scrypt'" class="grid grid-cols-3 gap-2">
     <div class="space-y-1.5">
-      <Label :for="`${idPrefix}-cost`" class="text-[10px] uppercase tracking-wider text-muted-foreground">N / Cost</Label>
+      <Label :for="`${idPrefix}-cost`" class="text-[10px] uppercase tracking-wider text-muted-foreground">{{ $t('crypto.fields.costN') }}</Label>
       <Input
         :id="`${idPrefix}-cost`"
         type="number"
@@ -71,7 +71,7 @@ function update(key: string, value: string | number): void {
       />
     </div>
     <div class="space-y-1.5">
-      <Label :for="`${idPrefix}-block`" class="text-[10px] uppercase tracking-wider text-muted-foreground">r / Block</Label>
+      <Label :for="`${idPrefix}-block`" class="text-[10px] uppercase tracking-wider text-muted-foreground">{{ $t('crypto.fields.blockSize') }}</Label>
       <Input
         :id="`${idPrefix}-block`"
         type="number"
@@ -82,7 +82,7 @@ function update(key: string, value: string | number): void {
       />
     </div>
     <div class="space-y-1.5">
-      <Label :for="`${idPrefix}-parallel`" class="text-[10px] uppercase tracking-wider text-muted-foreground">p / Parallel</Label>
+      <Label :for="`${idPrefix}-parallel`" class="text-[10px] uppercase tracking-wider text-muted-foreground">p / {{ $t('crypto.fields.parallelism') }}</Label>
       <Input
         :id="`${idPrefix}-parallel`"
         type="number"
@@ -96,7 +96,7 @@ function update(key: string, value: string | number): void {
 
   <div v-else class="space-y-1.5">
     <Label :for="`${idPrefix}-pbkdf2`" class="text-[10px] uppercase tracking-wider text-muted-foreground">
-      PBKDF2-SHA-256 iterations
+      {{ $t('crypto.fields.pbkdf2Iterations') }}
     </Label>
     <Input
       :id="`${idPrefix}-pbkdf2`"

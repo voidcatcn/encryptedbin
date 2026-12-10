@@ -58,25 +58,22 @@ export const CRYPTO_LIMITS = {
 
 export const ALGORITHM_META: Record<
   EncryptionAlgorithm,
-  { name: string; kdf: string; cipher: string; note: string }
+  { name: string; kdf: string; cipher: string }
 > = {
   argon2id: {
     name: 'Argon2id',
     kdf: 'Argon2id',
     cipher: 'AES-256-GCM',
-    note: 'OWASP 推荐：19 MiB / 2 次迭代 / 并行度 1',
   },
   scrypt: {
     name: 'scrypt',
     kdf: 'scrypt',
     cipher: 'AES-256-GCM',
-    note: 'OWASP 推荐：N=2^17 / r=8 / p=1',
   },
   aes256: {
     name: 'AES-256',
     kdf: 'PBKDF2-SHA-256',
     cipher: 'AES-256-GCM',
-    note: 'OWASP 推荐：PBKDF2-SHA-256 600,000 次迭代',
   },
 }
 
@@ -97,7 +94,7 @@ export function validateCryptoParams(
   params: unknown,
 ): string | null {
   if (!params || typeof params !== 'object') {
-    return '加密参数格式无效'
+    return 'crypto_params_invalid'
   }
 
   const input = params as Record<string, unknown>
@@ -105,13 +102,13 @@ export function validateCryptoParams(
   if (algorithm === 'argon2id') {
     const limits = CRYPTO_LIMITS.argon2id
     if (!isIntegerInRange(input.memoryKiB, limits.memoryKiB.min, limits.memoryKiB.max)) {
-      return `Argon2id 内存必须在 ${limits.memoryKiB.min}–${limits.memoryKiB.max} KiB 之间`
+      return 'argon2_memory_range'
     }
     if (!isIntegerInRange(input.iterations, limits.iterations.min, limits.iterations.max)) {
-      return `Argon2id 迭代次数必须在 ${limits.iterations.min}–${limits.iterations.max} 之间`
+      return 'argon2_iterations_range'
     }
     if (!isIntegerInRange(input.parallelism, limits.parallelism.min, limits.parallelism.max)) {
-      return `Argon2id 并行度必须在 ${limits.parallelism.min}–${limits.parallelism.max} 之间`
+      return 'argon2_parallelism_range'
     }
     return null
   }
@@ -119,24 +116,24 @@ export function validateCryptoParams(
   if (algorithm === 'scrypt') {
     const limits = CRYPTO_LIMITS.scrypt
     if (!isIntegerInRange(input.costN, limits.costN.min, limits.costN.max) || !isPowerOfTwo(input.costN)) {
-      return `scrypt N 必须是 ${limits.costN.min}–${limits.costN.max} 之间的 2 的幂`
+      return 'scrypt_n_range'
     }
     if (!isIntegerInRange(input.blockSize, limits.blockSize.min, limits.blockSize.max)) {
-      return `scrypt r 必须在 ${limits.blockSize.min}–${limits.blockSize.max} 之间`
+      return 'scrypt_r_range'
     }
     if (!isIntegerInRange(input.parallelism, limits.parallelism.min, limits.parallelism.max)) {
-      return `scrypt p 必须在 ${limits.parallelism.min}–${limits.parallelism.max} 之间`
+      return 'scrypt_p_range'
     }
     const memoryBytes = 128 * input.costN * input.blockSize
     if (memoryBytes > 256 * 1024 * 1024) {
-      return 'scrypt 内存开销不能超过 256 MiB'
+      return 'scrypt_memory_too_large'
     }
     return null
   }
 
   const limits = CRYPTO_LIMITS.aes256
   if (!isIntegerInRange(input.iterations, limits.iterations.min, limits.iterations.max)) {
-    return `PBKDF2 迭代次数必须在 ${limits.iterations.min}–${limits.iterations.max} 之间`
+    return 'pbkdf2_iterations_range'
   }
   return null
 }

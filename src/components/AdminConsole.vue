@@ -21,7 +21,9 @@ import {
   SlidersHorizontal,
   Users,
 } from '@lucide/vue'
-import { api, ApiClientError } from '@/lib/api'
+import { useI18n } from 'vue-i18n'
+import { api } from '@/lib/api'
+import { useApiError } from '@/composables/useApiError'
 import { formatBytes, formatDate, formatHours, formatNumber } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +37,8 @@ import CryptoParamFields from './CryptoParamFields.vue'
 const props = defineProps<{ user: AuthUser }>()
 const emit = defineEmits<{ back: [] }>()
 
+const { locale } = useI18n()
+const apiError = useApiError()
 const tab = ref('overview')
 const overview = ref<AdminOverview | null>(null)
 const settingsDraft = ref<AdminSettings | null>(null)
@@ -79,7 +83,7 @@ async function load(): Promise<void> {
     settingsDraft.value = nextSettings
     users.value = nextUsers.users
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : '控制台数据加载失败'
+    error.value = apiError(cause)
   } finally {
     loading.value = false
   }
@@ -96,7 +100,7 @@ async function save(): Promise<void> {
     if (savedTimer) window.clearTimeout(savedTimer)
     savedTimer = window.setTimeout(() => { saved.value = false }, 2200)
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : '设置保存失败'
+    error.value = apiError(cause)
   } finally {
     saving.value = false
   }
@@ -121,15 +125,15 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             @click="emit('back')"
           >
             <ArrowLeft class="size-3.5" />
-            返回站点
+            {{ $t('admin.back') }}
           </button>
           <div class="flex items-center gap-3">
             <div class="grid size-10 place-items-center border border-accent/35 bg-accent/[0.06] text-accent">
               <LayoutDashboard class="size-4" />
             </div>
             <div>
-              <p class="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Administrator console</p>
-              <h1 class="display-serif mt-1 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">控制台</h1>
+              <p class="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{{ $t('admin.eyebrow') }}</p>
+              <h1 class="display-serif mt-1 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">{{ $t('admin.title') }}</h1>
             </div>
           </div>
         </div>
@@ -137,7 +141,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
             <span class="size-1.5 rounded-full bg-accent" />
-            worker / d1
+            {{ $t('admin.workerD1') }}
           </span>
           <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
             {{ user.username }}
@@ -146,7 +150,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             <LoaderCircle v-if="saving" class="animate-spin" />
             <ShieldCheck v-else-if="saved" />
             <Save v-else />
-            {{ saved ? '已保存' : '保存设置' }}
+            {{ saved ? $t('admin.saved') : $t('admin.save') }}
           </Button>
         </div>
       </div>
@@ -155,17 +159,17 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
     <div v-if="!isAdmin" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
       <div class="border border-destructive/25 bg-destructive/[0.04] p-8 text-center">
         <ShieldAlert class="mx-auto size-8 text-destructive" />
-        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">需要管理员权限</h2>
-        <p class="mt-3 text-xs text-muted-foreground">当前账号不能访问控制台。</p>
-        <Button class="mt-6 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">返回首页</Button>
+        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">{{ $t('admin.adminRequiredTitle') }}</h2>
+        <p class="mt-3 text-xs text-muted-foreground">{{ $t('admin.adminRequiredBody') }}</p>
+        <Button class="mt-6 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">{{ $t('common.returnHome') }}</Button>
       </div>
     </div>
 
     <div v-else-if="isLocked" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
       <div class="border border-accent/25 bg-accent/[0.04] p-8 text-center">
         <LockKeyhole class="mx-auto size-8 text-accent" />
-        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">控制台已锁定</h2>
-        <p class="mt-3 text-xs text-muted-foreground">请先完成初始密码更改。</p>
+        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">{{ $t('admin.lockedTitle') }}</h2>
+        <p class="mt-3 text-xs text-muted-foreground">{{ $t('admin.lockedBody') }}</p>
       </div>
     </div>
 
@@ -173,7 +177,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
       <div v-if="loading" class="grid min-h-[460px] place-items-center border border-border bg-card">
         <div class="text-center">
           <LoaderCircle class="mx-auto size-6 animate-spin text-accent" />
-          <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Loading console</p>
+          <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('admin.loading') }}</p>
         </div>
       </div>
 
@@ -185,31 +189,31 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
         <div class="mb-5 grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">Users</span>
+              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.users') }}</span>
               <Users class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.users) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.users, locale) }}</p>
           </div>
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">Active pastes</span>
+              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.activePastes') }}</span>
               <FileLock2 class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.activePastes) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.activePastes, locale) }}</p>
           </div>
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">Ciphertext</span>
+              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.ciphertext') }}</span>
               <Database class="size-3.5" />
             </div>
             <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatBytes(overview.encryptedBytes) }}</p>
           </div>
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">Expiring / 24h</span>
+              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.expiringSoon') }}</span>
               <Clock3 class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.expiringSoon) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.expiringSoon, locale) }}</p>
           </div>
         </div>
 
@@ -221,19 +225,19 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
           <TabsList variant="line" class="w-full justify-start overflow-x-auto border-b border-border bg-transparent px-0">
             <TabsTrigger value="overview" class="max-w-40 gap-2">
               <Activity class="size-3.5" />
-              概览
+              {{ $t('admin.overviewTab') }}
             </TabsTrigger>
             <TabsTrigger value="access" class="max-w-44 gap-2">
               <KeyRound class="size-3.5" />
-              访问策略
+              {{ $t('admin.accessTab') }}
             </TabsTrigger>
             <TabsTrigger value="crypto" class="max-w-48 gap-2">
               <SlidersHorizontal class="size-3.5" />
-              加密默认值
+              {{ $t('admin.cryptoTab') }}
             </TabsTrigger>
             <TabsTrigger value="accounts" class="max-w-40 gap-2">
               <Users class="size-3.5" />
-              账号
+              {{ $t('admin.accountsTab') }}
             </TabsTrigger>
           </TabsList>
 
@@ -242,24 +246,23 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <section class="border border-border bg-card p-5 sm:p-6">
                 <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                   <Server class="size-3.5 text-accent" />
-                  Deployment posture
+                  {{ $t('admin.deploymentPosture') }}
                 </div>
-                <h2 class="display-serif mt-5 text-3xl font-semibold tracking-[-0.05em]">默认安全，按需消耗。</h2>
+                <h2 class="display-serif mt-5 text-3xl font-semibold tracking-[-0.05em]">{{ $t('admin.postureTitle') }}</h2>
                 <p class="mt-3 max-w-xl text-xs leading-6 text-muted-foreground">
-                  页面、字体和静态资源由 Cloudflare 静态资源直接返回，只有 <code>/api/*</code> 请求触发 Worker。
-                  D1 存储账号哈希、设置与密文；管理员账号首次登录后强制更改密码。
+                  {{ $t('admin.postureBody') }}
                 </p>
                 <div class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-3">
                   <div class="bg-card p-3">
-                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">Paste TTL</p>
-                    <p class="mt-2 text-sm">{{ formatHours(settingsDraft.pasteTtlHours) }}</p>
+                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.pasteTtl') }}</p>
+                    <p class="mt-2 text-sm">{{ formatHours(settingsDraft.pasteTtlHours, locale) }}</p>
                   </div>
                   <div class="bg-card p-3">
-                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">Payload max</p>
+                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.payloadMax') }}</p>
                     <p class="mt-2 text-sm">{{ formatBytes(settingsDraft.maxPasteBytes) }}</p>
                   </div>
                   <div class="bg-card p-3">
-                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">Default KDF</p>
+                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.defaultKdf') }}</p>
                     <p class="mt-2 text-sm">{{ ALGORITHM_META[settingsDraft.defaultAlgorithm].name }}</p>
                   </div>
                 </div>
@@ -268,24 +271,24 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <section class="border border-border bg-card p-5 sm:p-6">
                 <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                   <Settings2 class="size-3.5 text-accent" />
-                  Account identity
+                  {{ $t('admin.accountIdentity') }}
                 </div>
                 <div class="mt-5 space-y-4 text-xs">
                   <div class="flex items-center justify-between border-b border-border pb-3">
-                    <span class="text-muted-foreground">Username</span>
+                    <span class="text-muted-foreground">{{ $t('admin.username') }}</span>
                     <span>{{ user.username }}</span>
                   </div>
                   <div class="flex items-center justify-between border-b border-border pb-3">
-                    <span class="text-muted-foreground">Role</span>
-                    <span class="text-accent">Administrator</span>
+                    <span class="text-muted-foreground">{{ $t('admin.role') }}</span>
+                    <span class="text-accent">{{ $t('admin.administrator') }}</span>
                   </div>
                   <div class="flex items-center justify-between border-b border-border pb-3">
-                    <span class="text-muted-foreground">Password hash</span>
+                    <span class="text-muted-foreground">{{ $t('admin.passwordHash') }}</span>
                     <span>Argon2id</span>
                   </div>
                   <div class="flex items-center justify-between">
-                    <span class="text-muted-foreground">Identity mutability</span>
-                    <span>Immutable</span>
+                    <span class="text-muted-foreground">{{ $t('admin.identityMutability') }}</span>
+                    <span>{{ $t('admin.immutable') }}</span>
                   </div>
                 </div>
               </section>
@@ -297,8 +300,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-base font-semibold tracking-[-0.025em]">开放注册</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">允许访客创建普通账号。关闭后仅现有账号可以登录。</p>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.registrationTitle') }}</h2>
+                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.registrationBody') }}</p>
                   </div>
                   <Switch v-model="settingsDraft.registrationEnabled" />
                 </div>
@@ -306,8 +309,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-base font-semibold tracking-[-0.025em]">允许游客创建</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">关闭后只有已登录用户能创建剪贴板。</p>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.guestTitle') }}</h2>
+                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.guestBody') }}</p>
                   </div>
                   <Switch v-model="settingsDraft.guestPasteEnabled" />
                 </div>
@@ -315,8 +318,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-base font-semibold tracking-[-0.025em]">允许 DEK 直接分享</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">允许创建无密码剪贴板，并为密码剪贴板生成不含密码的 DEK 直接分享链接。</p>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.dekTitle') }}</h2>
+                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.dekBody') }}</p>
                   </div>
                   <Switch v-model="settingsDraft.passwordlessPasteEnabled" />
                 </div>
@@ -324,8 +327,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <h2 class="text-base font-semibold tracking-[-0.025em]">服务端零知识</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">该属性由架构保证，无法在控制台关闭。</p>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.zeroKnowledgeTitle') }}</h2>
+                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.zeroKnowledgeBody') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -335,16 +338,16 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             <section class="mt-5 grid gap-5 border border-border bg-card p-5 sm:grid-cols-2">
               <div class="space-y-2">
                 <Label for="max-paste" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                  单剪贴板上限 / KiB
+                  {{ $t('admin.maxPaste') }}
                 </Label>
                 <Input id="max-paste" v-model.number="maxPasteKiB" type="number" min="16" max="2048" />
               </div>
               <div class="space-y-2">
                 <Label for="ttl" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                  过期时间 / 小时
+                  {{ $t('admin.ttl') }}
                 </Label>
                 <Input id="ttl" v-model.number="settingsDraft.pasteTtlHours" type="number" min="0" max="8760" />
-                <p class="text-[10px] leading-4 text-muted-foreground">填 0 表示永不过期；其他值范围为 1–8760 小时。</p>
+                <p class="text-[10px] leading-4 text-muted-foreground">{{ $t('admin.ttlHint') }}</p>
               </div>
             </section>
           </TabsContent>
@@ -353,8 +356,8 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             <section class="border border-border bg-card p-5 sm:p-6">
               <div class="grid gap-5 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
                 <div>
-                  <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">创建页默认算法</h2>
-                  <p class="mt-2 text-[10px] leading-5 text-muted-foreground">用户仍可在创建时覆盖算法和参数；管理员配置只提供默认值。</p>
+                  <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">{{ $t('admin.defaultAlgorithm') }}</h2>
+                  <p class="mt-2 text-[10px] leading-5 text-muted-foreground">{{ $t('admin.defaultAlgorithmBody') }}</p>
                 </div>
                 <Select v-model="settingsDraft.defaultAlgorithm">
                   <SelectTrigger class="w-full bg-background/70">
@@ -374,7 +377,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">Argon2id</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">OWASP baseline</p>
+                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -390,7 +393,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">scrypt</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">OWASP baseline</p>
+                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -406,7 +409,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">AES-256 / PBKDF2</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">OWASP baseline</p>
+                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -420,7 +423,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             </div>
 
             <div class="mt-5 border border-border bg-background/70 p-4 text-[10px] leading-5 text-muted-foreground">
-              OWASP 推荐值：Argon2id 19 MiB / t=2 / p=1；scrypt N=2^17 / r=8 / p=1；PBKDF2-HMAC-SHA-256 600,000 次迭代。密码链接默认使用这些参数，用户可在创建页调整。
+              {{ $t('admin.owaspNote') }}
             </div>
           </TabsContent>
 
@@ -428,21 +431,21 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
             <section class="border border-border bg-card">
               <div class="flex items-start justify-between gap-4 border-b border-border p-5">
                 <div>
-                  <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">账号目录</h2>
+                  <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">{{ $t('admin.accountsTitle') }}</h2>
                   <p class="mt-2 text-[10px] leading-5 text-muted-foreground">
-                    账号 ID 与用户名不可变。控制台不提供改名、删除或角色覆盖操作，避免身份漂移。
+                    {{ $t('admin.accountsBody') }}
                   </p>
                 </div>
-                <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">read only</span>
+                <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">{{ $t('common.readOnly') }}</span>
               </div>
 
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Username</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Password</TableHead>
+                    <TableHead>{{ $t('admin.username') }}</TableHead>
+                    <TableHead>{{ $t('admin.role') }}</TableHead>
+                    <TableHead>{{ $t('admin.created') }}</TableHead>
+                    <TableHead>{{ $t('admin.password') }}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -450,13 +453,13 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                     <TableCell class="font-medium text-foreground">{{ account.username }}</TableCell>
                     <TableCell>
                       <span :class="account.role === 'admin' ? 'text-accent' : 'text-muted-foreground'">
-                        {{ account.role }}
+                        {{ account.role === 'admin' ? $t('admin.administrator') : $t('common.user') }}
                       </span>
                     </TableCell>
-                    <TableCell class="text-muted-foreground">{{ formatDate(account.createdAt) }}</TableCell>
+                    <TableCell class="text-muted-foreground">{{ formatDate(account.createdAt, locale) }}</TableCell>
                     <TableCell>
-                      <span v-if="account.forcePasswordChange" class="text-accent">must change</span>
-                      <span v-else class="text-muted-foreground">Argon2id / set</span>
+                      <span v-if="account.forcePasswordChange" class="text-accent">{{ $t('admin.mustChange') }}</span>
+                      <span v-else class="text-muted-foreground">{{ $t('admin.hashSet') }}</span>
                     </TableCell>
                   </TableRow>
                 </TableBody>

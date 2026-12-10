@@ -1,7 +1,8 @@
 export class HttpError extends Error {
   constructor(
     public readonly status: number,
-    message: string,
+    public readonly code: string,
+    message = code,
   ) {
     super(message)
     this.name = 'HttpError'
@@ -25,18 +26,18 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
 export async function readJson<T>(request: Request, maxBytes: number): Promise<T> {
   const contentLength = Number(request.headers.get('Content-Length') ?? '0')
   if (contentLength > maxBytes) {
-    throw new HttpError(413, '请求体过大')
+    throw new HttpError(413, 'body_too_large')
   }
 
   const text = await request.text()
   if (new TextEncoder().encode(text).byteLength > maxBytes) {
-    throw new HttpError(413, '请求体过大')
+    throw new HttpError(413, 'body_too_large')
   }
 
   try {
     return JSON.parse(text) as T
   } catch {
-    throw new HttpError(400, '请求格式无效')
+    throw new HttpError(400, 'invalid_json')
   }
 }
 
@@ -70,13 +71,13 @@ export function clearSessionCookie(request: Request): string {
 
 export function assertMethod(request: Request, method: string): void {
   if (request.method !== method) {
-    throw new HttpError(405, '请求方法不受支持')
+    throw new HttpError(405, 'method_not_allowed')
   }
 }
 
 export function decodeBase64Url(value: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]+$/u.test(value)) {
-    throw new HttpError(400, '密文编码无效')
+    throw new HttpError(400, 'invalid_ciphertext_encoding')
   }
   const padding = (4 - (value.length % 4)) % 4
   const base64 = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat(padding)
@@ -84,7 +85,7 @@ export function decodeBase64Url(value: string): Uint8Array {
   try {
     binary = atob(base64)
   } catch {
-    throw new HttpError(400, '密文编码无效')
+    throw new HttpError(400, 'invalid_ciphertext_encoding')
   }
   return Uint8Array.from(binary, char => char.charCodeAt(0))
 }

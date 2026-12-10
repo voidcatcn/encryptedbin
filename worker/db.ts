@@ -143,14 +143,14 @@ export function normalizeUsername(username: string): string {
 
 export function validateUsername(username: string): string | null {
   if (!/^[a-z0-9_]{3,32}$/.test(username)) {
-    return '用户名需为 3–32 位小写字母、数字或下划线'
+    return 'username_invalid'
   }
   return null
 }
 
 export function validateAccountPassword(password: string): string | null {
-  if (password.length < 12) return '新密码至少需要 12 个字符'
-  if (password.length > 128) return '新密码不能超过 128 个字符'
+  if (password.length < 12) return 'password_too_short'
+  if (password.length > 128) return 'password_too_long'
   return null
 }
 
@@ -256,19 +256,19 @@ export function toPublicConfig(settings: AdminSettings): PublicConfig {
 }
 
 export function validateSettings(input: Partial<AdminSettings>): string | null {
-  if (typeof input.registrationEnabled !== 'boolean') return '注册开关格式无效'
-  if (typeof input.guestPasteEnabled !== 'boolean') return '游客创建开关格式无效'
-  if (typeof input.passwordlessPasteEnabled !== 'boolean') return '无密码剪贴板开关格式无效'
+  if (typeof input.registrationEnabled !== 'boolean') return 'settings_registration_invalid'
+  if (typeof input.guestPasteEnabled !== 'boolean') return 'settings_guest_invalid'
+  if (typeof input.passwordlessPasteEnabled !== 'boolean') return 'settings_passwordless_invalid'
   if (!Number.isInteger(input.maxPasteBytes) || input.maxPasteBytes! < 16_384 || input.maxPasteBytes! > 2_097_152) {
-    return '单个剪贴板上限必须在 16 KiB–2 MiB 之间'
+    return 'settings_max_paste_range'
   }
   if (!Number.isInteger(input.pasteTtlHours) || input.pasteTtlHours! < 0 || input.pasteTtlHours! > 8_760) {
-    return '过期时间必须为 0（永不过期）或 1–8760 小时'
+    return 'settings_ttl_range'
   }
   if (input.defaultAlgorithm !== 'argon2id' && input.defaultAlgorithm !== 'scrypt' && input.defaultAlgorithm !== 'aes256') {
-    return '默认加密算法无效'
+    return 'settings_algorithm_invalid'
   }
-  if (!input.cryptoDefaults) return '加密默认参数缺失'
+  if (!input.cryptoDefaults) return 'settings_crypto_missing'
 
   for (const algorithm of ['argon2id', 'scrypt', 'aes256'] as const) {
     const error = validateCryptoParams(algorithm, input.cryptoDefaults[algorithm])
