@@ -61,6 +61,13 @@ export const SCHEMA_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_pastes_expiry ON pastes(expires_at)`,
   `CREATE INDEX IF NOT EXISTS idx_pastes_owner ON pastes(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    bucket_key TEXT PRIMARY KEY,
+    window_start INTEGER NOT NULL,
+    attempts INTEGER NOT NULL,
+    blocked_until INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits(window_start)`,
 ]
 
 export async function ensureSchema(db: D1Database): Promise<void> {

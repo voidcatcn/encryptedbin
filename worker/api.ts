@@ -33,6 +33,7 @@ import {
   type UserRow,
   type WorkerEnv,
 } from './db'
+import { enforceRateLimit } from './rate-limit'
 import {
   assertMethod,
   clearSessionCookie,
@@ -131,9 +132,9 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
     throw new HttpError(404, 'api_not_found')
   } catch (error) {
     if (error instanceof HttpError) {
-      return json({ error: error.message, code: error.code }, { status: error.status })
+      return json({ error: error.message, code: error.code }, { status: error.status, headers: error.headers })
     }
-    console.error('Unhandled API error', error)
+    console.error(JSON.stringify({ message: 'unhandled_api_error', path: new URL(request.url).pathname, error: error instanceof Error ? error.message : String(error) }))
     return json({ error: 'Service temporarily unavailable', code: 'internal_error' }, { status: 500 })
   }
 }
@@ -141,6 +142,51 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
 function assertSafeRequest(request: Request): void {
   if (request.headers.get('Sec-Fetch-Site') === 'cross-site') {
     throw new HttpError(403, 'cross_site_forbidden')
+  }
+
+  if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') {
+    return
+  }
+
+  const origin = request.headers.get('Origin')
+  if (!origin) return
+
+  let originUrl: URL
+  try {
+    originUrl = new URL(origin)
+  } catch {
+    throw new HttpError(403, 'cross_site_forbidden')
+  }
+
+  const requestUrl = new URL(request.url)
+  const sameOrigin = originUrl.origin === requestUrl.origin
+  const localDevelopment = isLoopbackHost(originUrl.hostname) && isLoopbackHost(requestUrl.hostname)
+  if (!sameOrigin && !localDevelopment) {
+    throw new HttpError(403, 'cross_site_forbidden')
+  }
+}
+
+function isLoopbackHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+}
+
+function getClientIp(request: Request): string {
+  return request.headers.get('CF-Connecting-IP')?.trim() || 'unknown'
+}
+
+async function checkRateLimit(
+  request: Request,
+  env: WorkerEnv,
+  scope: string,
+  limits: { maxAttempts: number; windowSeconds: number; blockSeconds: number },
+  subject = '',
+): Promise<void> {
+  const bucketKey = await sha256Hex(`${scope}:${getClientIp(request)}:${subject}`)
+  const decision = await enforceRateLimit(env.DB, bucketKey, limits)
+  if (!decision.allowed) {
+    throw new HttpError(429, 'rate_limited', 'Too many requests', {
+      'Retry-After': String(decision.retryAfterSeconds),
+    })
   }
 }
 
@@ -151,11 +197,18 @@ async function handleConfig(env: WorkerEnv): Promise<Response> {
 
 async function handleLogin(request: Request, env: WorkerEnv): Promise<Response> {
   const body = await readJson<LoginRequest>(request, 32_768)
-  if (typeof body.username !== 'string' || typeof body.password !== 'string') {
+  if (
+    typeof body.username !== 'string' ||
+    typeof body.password !== 'string' ||
+    body.username.length > 64 ||
+    body.password.length > 128
+  ) {
     throw new HttpError(400, 'invalid_credentials_payload')
   }
 
   const username = normalizeUsername(body.username)
+  await checkRateLimit(request, env, 'login-ip', { maxAttempts: 30, windowSeconds: 600, blockSeconds: 900 })
+  await checkRateLimit(request, env, 'login-pair', { maxAttempts: 10, windowSeconds: 600, blockSeconds: 900 }, username)
   const user = await getUserByUsername(env.DB, username)
   const passwordHash = user?.password_hash ?? DUMMY_PASSWORD_HASH
   const valid = await verifyPassword(body.password, passwordHash)
@@ -181,6 +234,8 @@ async function handleRegister(request: Request, env: WorkerEnv): Promise<Respons
   if (typeof body.username !== 'string' || typeof body.password !== 'string') {
     throw new HttpError(400, 'invalid_credentials_payload')
   }
+
+  await checkRateLimit(request, env, 'register-ip', { maxAttempts: 5, windowSeconds: 3600, blockSeconds: 3600 })
 
   const username = normalizeUsername(body.username)
   const usernameError = validateUsername(username)
@@ -243,10 +298,16 @@ async function handleChangePassword(request: Request, env: WorkerEnv): Promise<R
   const user = await requireUser(request, env)
   const body = await readJson<ChangePasswordRequest>(request, 32_768)
 
-  if (typeof body.currentPassword !== 'string' || typeof body.newPassword !== 'string') {
+  if (
+    typeof body.currentPassword !== 'string' ||
+    typeof body.newPassword !== 'string' ||
+    body.currentPassword.length > 128 ||
+    body.newPassword.length > 128
+  ) {
     throw new HttpError(400, 'invalid_password_payload')
   }
 
+  await checkRateLimit(request, env, 'change-password', { maxAttempts: 10, windowSeconds: 3600, blockSeconds: 3600 }, user.id)
   const currentValid = await verifyPassword(body.currentPassword, user.password_hash)
   if (!currentValid) throw new HttpError(400, 'current_password_wrong')
   if (body.currentPassword === body.newPassword) throw new HttpError(400, 'password_unchanged')
@@ -353,6 +414,7 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
     throw new HttpError(403, 'guest_paste_disabled')
   }
 
+  await checkRateLimit(request, env, 'paste-create', { maxAttempts: 60, windowSeconds: 3600, blockSeconds: 3600 }, user?.id ?? 'guest')
   const body = await readJson<CreatePasteRequest>(request, MAX_JSON_BODY)
   validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
 
@@ -463,7 +525,7 @@ async function handleDeletePaste(request: Request, id: string, env: WorkerEnv): 
   const canDelete =
     user?.role === 'admin' ||
     Boolean(user && row.owner_id === user.id) ||
-    Boolean(providedHash && providedHash === row.delete_token_hash)
+    Boolean(providedHash && await timingSafeEqualText(providedHash, row.delete_token_hash))
 
   if (!canDelete) throw new HttpError(403, 'delete_forbidden')
 
@@ -547,6 +609,15 @@ function toAuthUser(user: UserRow): AuthUser {
     forcePasswordChange: Boolean(user.force_password_change),
     createdAt: user.created_at,
   }
+}
+
+async function timingSafeEqualText(a: string, b: string): Promise<boolean> {
+  const encoder = new TextEncoder()
+  const [aHash, bHash] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    crypto.subtle.digest('SHA-256', encoder.encode(b)),
+  ])
+  return crypto.subtle.timingSafeEqual(aHash, bHash)
 }
 
 function getSessionToken(request: Request): string | null {

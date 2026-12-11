@@ -304,6 +304,8 @@ export default {
     },
   },
   errors: {
+    rate_limited: "Demasiadas solicitudes. Inténtalo más tarde.",
+    unsupported_media_type: "Tipo de contenido de solicitud no admitido",
     network_error: 'No se puede contactar con el servicio. Inténtalo de nuevo.',
     internal_error: 'Servicio temporalmente no disponible',
     method_not_allowed: 'Método de solicitud no permitido',

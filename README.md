@@ -98,7 +98,15 @@ npx wrangler d1 create encryptedbin-db
 "database_id": "你的 D1 database id"
 ```
 
-4. 构建并部署：
+4. 可选但推荐：在首次部署前覆盖默认管理员密码：
+
+```bash
+npx wrangler secret put BOOTSTRAP_ADMIN_PASSWORD
+```
+
+未设置时使用默认密码 `rPHLX*71`，首次登录仍会强制修改。
+
+5. 构建并部署：
 
 ```bash
 npm run deploy
@@ -110,7 +118,7 @@ Worker 在首次 `/api/config` 请求时会自动建表、写入默认设置并�
 npm run db:migrate:remote
 ```
 
-5. 打开部署地址，使用初始管理员账号登录并立即修改密码。
+6. 打开部署地址，使用初始管理员账号登录并立即修改密码。
 
 > 初始密码只在首次初始化时使用。密码修改后不会保留默认凭据。账号身份不可变，丢失管理员密码需要在 D1 中进行受控恢复。
 

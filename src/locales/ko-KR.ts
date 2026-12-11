@@ -304,6 +304,8 @@ export default {
     },
   },
   errors: {
+    rate_limited: "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+    unsupported_media_type: "지원되지 않는 요청 콘텐츠 유형입니다",
     network_error: '서비스에 연결할 수 없습니다. 다시 시도해 주세요.',
     internal_error: '서비스를 일시적으로 사용할 수 없습니다',
     method_not_allowed: '허용되지 않은 요청 방식입니다',

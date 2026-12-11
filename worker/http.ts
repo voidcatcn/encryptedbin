@@ -3,6 +3,7 @@ export class HttpError extends Error {
     public readonly status: number,
     public readonly code: string,
     message = code,
+    public readonly headers?: HeadersInit,
   ) {
     super(message)
     this.name = 'HttpError'
@@ -15,6 +16,9 @@ const baseHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Frame-Options': 'DENY',
+  'Cross-Origin-Resource-Policy': 'same-origin',
 }
 
 export function json(data: unknown, init: ResponseInit = {}): Response {
@@ -24,6 +28,11 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
 }
 
 export async function readJson<T>(request: Request, maxBytes: number): Promise<T> {
+  const contentType = request.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase()
+  if (contentType !== 'application/json') {
+    throw new HttpError(415, 'unsupported_media_type')
+  }
+
   const contentLength = Number(request.headers.get('Content-Length') ?? '0')
   if (contentLength > maxBytes) {
     throw new HttpError(413, 'body_too_large')

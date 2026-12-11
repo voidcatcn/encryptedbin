@@ -306,6 +306,8 @@ export default {
     },
   },
   errors: {
+    rate_limited: "Too many requests. Please try again later.",
+    unsupported_media_type: "Unsupported request content type",
     network_error: 'Unable to reach the service. Please try again.',
     internal_error: 'Service temporarily unavailable',
     method_not_allowed: 'Request method not allowed',

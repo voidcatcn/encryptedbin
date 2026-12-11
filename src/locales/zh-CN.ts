@@ -306,6 +306,8 @@ export default {
     },
   },
   errors: {
+    rate_limited: '请求过于频繁，请稍后再试',
+    unsupported_media_type: '请求内容类型不受支持',
     network_error: '无法连接到服务，请稍后重试',
     internal_error: '服务暂时不可用',
     method_not_allowed: '请求方法不受支持',

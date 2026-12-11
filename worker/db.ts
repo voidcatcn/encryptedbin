@@ -5,6 +5,7 @@ import { decodeBase64Url } from './http'
 export interface WorkerEnv {
   DB: D1Database
   ASSETS: Fetcher
+  BOOTSTRAP_ADMIN_PASSWORD?: string
 }
 
 export interface UserRow {
@@ -33,6 +34,7 @@ const DEFAULT_ADMIN_PASSWORD = 'rPHLX*71'
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000
 const DEFAULT_MAX_PASTE_BYTES = 262_144
 const DEFAULT_PASTE_TTL_HOURS = 168
+const SCHEMA_VERSION = '2'
 
 export const DUMMY_PASSWORD_HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$Ze70EMeh4FCvv1-JL4lSyQ$YakMN7DmrvoIUCbIN5jF5V2J9EPze5MG71XBYqi9ZKc'
@@ -41,7 +43,7 @@ let bootstrapPromise: Promise<void> | null = null
 
 export async function ensureBootstrapped(env: WorkerEnv): Promise<void> {
   if (!bootstrapPromise) {
-    bootstrapPromise = bootstrap(env.DB).catch((error) => {
+    bootstrapPromise = bootstrap(env).catch((error) => {
       bootstrapPromise = null
       throw error
     })
@@ -49,47 +51,62 @@ export async function ensureBootstrapped(env: WorkerEnv): Promise<void> {
   await bootstrapPromise
 }
 
-async function bootstrap(db: D1Database): Promise<void> {
+async function bootstrap(env: WorkerEnv): Promise<void> {
+  const db = env.DB
   const meta = await db
     .prepare('SELECT value FROM system_meta WHERE key = ?')
     .bind('schema_version')
     .first<{ value: string }>()
     .catch(() => null)
 
-  if (meta?.value === '1') {
+  if (meta?.value === SCHEMA_VERSION) {
     return
   }
 
+  const freshDatabase = !meta
   const { ensureSchema } = await import('./schema')
   await ensureSchema(db)
 
   const now = Date.now()
-  const passwordHash = await hashPassword(DEFAULT_ADMIN_PASSWORD)
-  const settingsJson = JSON.stringify(OWASP_CRYPTO_DEFAULTS)
+  const statements: D1PreparedStatement[] = []
 
-  await db.batch([
+  if (freshDatabase) {
+    const bootstrapPassword = env.BOOTSTRAP_ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD
+    if (env.BOOTSTRAP_ADMIN_PASSWORD && validateAccountPassword(env.BOOTSTRAP_ADMIN_PASSWORD)) {
+      throw new Error('BOOTSTRAP_ADMIN_PASSWORD must contain 12–128 characters')
+    }
+
+    const passwordHash = await hashPassword(bootstrapPassword)
+    const settingsJson = JSON.stringify(OWASP_CRYPTO_DEFAULTS)
+    statements.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO users
+            (id, username, password_hash, role, force_password_change, created_at, updated_at)
+           VALUES (?, ?, ?, 'admin', 1, ?, ?)`,
+        )
+        .bind(crypto.randomUUID(), DEFAULT_ADMIN_USERNAME, passwordHash, now, now),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO settings
+            (id, registration_enabled, guest_paste_enabled, passwordless_paste_enabled,
+             default_algorithm, crypto_defaults, max_paste_bytes, paste_ttl_hours, updated_at)
+           VALUES (1, 0, 0, 1, 'argon2id', ?, ?, ?, ?)`,
+        )
+        .bind(settingsJson, DEFAULT_MAX_PASTE_BYTES, DEFAULT_PASTE_TTL_HOURS, now),
+    )
+  }
+
+  statements.push(
     db
       .prepare(
-        `INSERT OR IGNORE INTO users
-          (id, username, password_hash, role, force_password_change, created_at, updated_at)
-         VALUES (?, ?, ?, 'admin', 1, ?, ?)`,
-      )
-      .bind(crypto.randomUUID(), DEFAULT_ADMIN_USERNAME, passwordHash, now, now),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO settings
-          (id, registration_enabled, guest_paste_enabled, passwordless_paste_enabled,
-           default_algorithm, crypto_defaults, max_paste_bytes, paste_ttl_hours, updated_at)
-         VALUES (1, 0, 0, 1, 'argon2id', ?, ?, ?, ?)`,
-      )
-      .bind(settingsJson, DEFAULT_MAX_PASTE_BYTES, DEFAULT_PASTE_TTL_HOURS, now),
-    db
-      .prepare(
-        `INSERT INTO system_meta (key, value, updated_at) VALUES ('schema_version', '1', ?)
+        `INSERT INTO system_meta (key, value, updated_at) VALUES ('schema_version', ?, ?)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       )
-      .bind(now),
-  ])
+      .bind(SCHEMA_VERSION, now),
+  )
+
+  await db.batch(statements)
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -132,9 +149,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.byteLength !== b.byteLength) return false
-  let diff = 0
-  for (let index = 0; index < a.byteLength; index += 1) diff |= a[index] ^ b[index]
-  return diff === 0
+  return crypto.subtle.timingSafeEqual(a, b)
 }
 
 export function normalizeUsername(username: string): string {

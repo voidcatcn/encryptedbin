@@ -306,6 +306,8 @@ export default {
     }
   },
   "errors": {
+    "rate_limited": "請求過於頻繁，請稍後再試",
+    "unsupported_media_type": "不支援此請求內容類型",
     "network_error": "無法連線到服務，請稍後重試",
     "internal_error": "服務暫時不可用",
     "method_not_allowed": "請求方法不受支援",

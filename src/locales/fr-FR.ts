@@ -304,6 +304,8 @@ export default {
     },
   },
   errors: {
+    rate_limited: "Trop de requêtes. Réessayez plus tard.",
+    unsupported_media_type: "Type de contenu de requête non pris en charge",
     network_error: 'Impossible de joindre le service. Réessayez.',
     internal_error: 'Service temporairement indisponible',
     method_not_allowed: 'Méthode de requête non autorisée',

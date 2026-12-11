@@ -304,6 +304,8 @@ export default {
     },
   },
   errors: {
+    rate_limited: "リクエストが多すぎます。しばらくしてから再試行してください。",
+    unsupported_media_type: "サポートされていないリクエスト Content-Type です",
     network_error: 'サービスに接続できません。もう一度お試しください。',
     internal_error: 'サービスは一時的に利用できません',
     method_not_allowed: 'このリクエスト方法は許可されていません',
