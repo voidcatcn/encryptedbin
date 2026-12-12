@@ -78,61 +78,89 @@ npm run dev:api
 npm run dev
 ```
 
-## 部署到 Cloudflare
+## 一键部署
 
-1. 登录 Wrangler：
+### 1. 安装依赖
+
+```bash
+npm install
+```
+
+### 2. 登录 Cloudflare（只需一次）
 
 ```bash
 npx wrangler login
 ```
 
-2. 创建 D1 数据库：
+CI 环境可直接设置：
 
 ```bash
-npx wrangler d1 create encryptedbin-db
+CLOUDFLARE_API_TOKEN=your_token
 ```
 
-3. 将命令输出的 `database_id` 填入 `wrangler.jsonc`，替换占位值：
-
-```json
-"database_id": "你的 D1 database id"
-```
-
-4. 可选但推荐：在首次部署前覆盖默认管理员密码：
-
-```bash
-npx wrangler secret put BOOTSTRAP_ADMIN_PASSWORD
-```
-
-未设置时使用默认密码 `rPHLX*71`，首次登录仍会强制修改。
-
-5. 构建并部署：
+### 3. 部署
 
 ```bash
 npm run deploy
 ```
 
-Worker 在首次 `/api/config` 请求时会自动建表、写入默认设置并创建初始管理员账号。也可以提前执行迁移：
+脚本会自动完成：
+
+1. 查找名为 `encryptedbin-db` 的 D1 数据库
+2. 不存在时自动创建
+3. 将真实的 `database_id` 写回 `wrangler.jsonc`
+4. 构建前端与静态资源
+5. 上传 Worker 和静态资源
+6. 如果设置了 `BOOTSTRAP_ADMIN_PASSWORD`，自动写入 Worker Secret
+7. 访问部署地址的 `/api/config`，触发首次数据库初始化
+
+### 可选：覆盖初始管理员密码
+
+macOS / Linux：
 
 ```bash
-npm run db:migrate:remote
+BOOTSTRAP_ADMIN_PASSWORD='Use-A-Strong-Password-2026!' npm run deploy
 ```
 
-6. 打开部署地址，使用初始管理员账号登录并立即修改密码。
+Windows PowerShell：
 
-> 初始密码只在首次初始化时使用。密码修改后不会保留默认凭据。账号身份不可变，丢失管理员密码需要在 D1 中进行受控恢复。
+```powershell
+$env:BOOTSTRAP_ADMIN_PASSWORD = 'Use-A-Strong-Password-2026!'
+npm run deploy
+```
 
+未设置时使用默认密码 `rPHLX*71`，首次登录会强制修改。
+
+### 部署前检查
+
+```bash
+npm run deploy:check
+```
+
+该命令只构建并执行 Wrangler dry-run，不会创建 D1 或上传。
+
+### 高级用法
+
+如果 `wrangler.jsonc` 已经有正确的 `database_id`，也可以直接运行：
+
+```bash
+npm run deploy:raw
+```
+
+D1 表结构和默认设置会在首次请求时自动创建，无需手动执行迁移。
+
+```
 ## 验证
 
 ```bash
 npm test
 npm run check
-npm run build:worker
+npm run deploy:check
 ```
 
 - `npm test`：Argon2id、scrypt、PBKDF2 三种信封加密的往返与错误密码测试。
 - `npm run check`：Vue/TypeScript 构建检查 + Worker 类型检查 + 生产构建。
-- `npm run build:worker`：Wrangler 打包 dry-run。
+- `npm run deploy:check`：完整构建并执行一键部署脚本的 Wrangler dry-run。
 
 ## 安全模型
 
