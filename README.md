@@ -78,7 +78,94 @@ npm run dev:api
 npm run dev
 ```
 
-## 一键部署
+## 方式一：Cloudflare Dashboard / Workers Builds
+
+适合希望由 Cloudflare 在每次推送后自动构建和部署的场景。
+
+### 1. 创建 D1 数据库
+
+在 Cloudflare Dashboard 进入：
+
+```text
+Storage & Databases
+→ D1 SQL Database
+→ Create database
+```
+
+创建：
+
+```text
+Database name: encryptedbin-db
+```
+
+复制该数据库的 **Database ID**。
+
+### 2. 连接 Git 仓库
+
+进入 Workers & Pages，创建 Worker 并连接 GitHub/GitLab 仓库。
+
+Worker 名称必须是：
+
+```text
+encryptedbin
+```
+
+该名称需要与 `wrangler.jsonc` 中的 `name` 一致。
+
+### 3. 配置 Workers Builds
+
+在构建配置中填写：
+
+```text
+Production branch: main
+Root directory: /
+Build command: npm ci && npm run dashboard:prepare && npm run build
+Deploy command: npx wrangler deploy
+```
+
+在 **Build variables and secrets** 中添加：
+
+```text
+D1_DATABASE_ID=<Dashboard 中复制的 Database ID>
+```
+
+可选：
+
+```text
+D1_DATABASE_NAME=encryptedbin-db
+```
+
+生产环境和 Preview 环境都建议配置这些变量。
+
+`dashboard:prepare` 会在构建容器中把 `D1_DATABASE_ID` 写入临时 Wrangler 配置，部署时自动创建 D1 Binding，不需要手动提交真实 ID。
+
+### 4. 设置运行时管理员 Secret
+
+首次部署完成后，在 Worker 的：
+
+```text
+Settings → Variables and Secrets
+```
+
+添加运行时 Secret：
+
+```text
+BOOTSTRAP_ADMIN_PASSWORD=<强密码>
+```
+
+建议在首次访问站点前完成，以避免使用默认初始密码。若不设置，仍使用默认密码 `rPHLX*71`，首次登录后强制修改。
+
+### 5. 打开站点
+
+Worker 首次收到 `/api/config` 请求时会自动建表并创建管理员。
+
+> 如果数据库已经初始化过，之后修改 `BOOTSTRAP_ADMIN_PASSWORD` 不会重置管理员密码。
+
+---
+
+## 方式二：本地 CLI 一键部署
+
+
 
 ### 1. 安装依赖
 

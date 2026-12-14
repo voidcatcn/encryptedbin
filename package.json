@@ -18,7 +18,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply encryptedbin-db --remote",
     "deploy": "node scripts/deploy.mjs",
     "deploy:check": "node scripts/deploy.mjs --dry-run",
-    "deploy:raw": "npm run build && wrangler deploy"
+    "deploy:raw": "npm run build && wrangler deploy",
+    "dashboard:prepare": "node scripts/dashboard-prepare.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.1",
