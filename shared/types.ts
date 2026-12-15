@@ -25,6 +25,10 @@ export interface AdminSettings extends PublicConfig {
   updatedAt: number
 }
 
+export interface UpdateAdminSettingsRequest extends AdminSettings {
+  turnstileSecretKey?: string
+}
+
 export interface AuthUser {
   id: string
   username: string

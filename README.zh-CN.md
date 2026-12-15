@@ -19,10 +19,10 @@
 - DEK 直接分享：随机密钥位于 URL fragment（`#k=...`），不会发送给服务器，也不会在链接中显示密码。
 - 密码直接分享：密码位于查询参数，持有链接即可打开；客户端解密后立即从地址栏移除密码。
 - 开放注册、游客创建、DEK 直接分享均可由管理员开关，新部署默认关闭注册与游客创建。
-- 人机验证：创建剪贴板默认要求 Cloudflare Turnstile。开启但未配置密钥时为失败关闭，管理员可在控制台关闭。
+- 人机验证：创建剪贴板默认要求 Cloudflare Turnstile。开启但未在控制台填写凭据时为失败关闭，管理员可在控制台配置 Site Key 与 Secret Key 或关闭。
 - TTL 可设置为 `0`，表示永不过期。
 - 多语言：简体中文、繁體中文、English、日本語、한국어、Español、Français。自动检测浏览器语言，可在导航栏切换并持久化选择；API 错误使用稳定错误码按当前语言显示。
-- 管理员控制台：访问策略、Turnstile 开关、默认加密参数、过期时间、容量上限、只读账号目录。
+- 管理员控制台：访问策略、Turnstile 开关与凭据、默认加密参数、过期时间、容量上限、只读账号目录。
 - 首次部署自动创建管理员：
   - 用户名：`admin`
   - 初始密码：`rPHLX*71`
@@ -83,14 +83,14 @@ npm run dev
 
 ### 本地 Turnstile 测试
 
-人机验证默认开启。未配置密钥时创建剪贴板会被阻止，直到管理员关闭验证或配置运行时密钥。可在项目根目录创建已被 Git 忽略的 `.dev.vars`，填入 Cloudflare 官方测试密钥：
+人机验证默认开启。在管理员控制台保存 Site Key 与 Secret Key 之前，创建剪贴板会被阻止。本地测试可登录管理员账号，进入 **控制台 → 访问策略**，填入 Cloudflare 官方测试密钥：
 
-```dotenv
-TURNSTILE_SITE_KEY=1x00000000000000000000AA
-TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+```text
+Site Key: 1x00000000000000000000AA
+Secret Key: 1x0000000000000000000000000000000AA
 ```
 
-这组测试密钥始终通过，并可在 `localhost` 与 `127.0.0.1` 使用。
+这组测试密钥始终通过，并可在 `localhost` 与 `127.0.0.1` 使用；不需要配置环境变量。
 
 ## 方式一：Cloudflare Dashboard / Workers Builds
 
@@ -157,7 +157,7 @@ D1_DATABASE_NAME=encryptedbin-db
 
 在 Cloudflare Dashboard 进入 **Turnstile → Add widget**，添加 Worker 的生产环境域名，然后复制 **Site Key** 与 **Secret Key**。
 
-### 5. 设置 Worker 运行时变量与 Secret
+### 5. 设置运行时管理员 Secret
 
 首次部署完成后，在 Worker 的：
 
@@ -165,21 +165,19 @@ D1_DATABASE_NAME=encryptedbin-db
 Settings → Variables and Secrets
 ```
 
-添加以下运行时值：
+添加运行时 Secret：
 
 ```text
 BOOTSTRAP_ADMIN_PASSWORD=<强密码>
-TURNSTILE_SITE_KEY=<Turnstile 的 Site Key>
-TURNSTILE_SECRET_KEY=<Turnstile 的 Secret Key>
 ```
 
-`TURNSTILE_SITE_KEY` 可设为普通变量或 Secret，`TURNSTILE_SECRET_KEY` 必须设为 Secret。`BOOTSTRAP_ADMIN_PASSWORD` 可选，建议在首次访问站点前设置，以避免使用默认初始密码。
+建议在首次访问站点前完成，以避免使用默认初始密码。若不设置，仍使用默认密码 `rPHLX*71`，首次登录后强制修改。
 
-> 这里填写的是 Worker 的**运行时变量与 Secret**，不是 Workers Builds 的 **Build variables**。若尚未配置 Turnstile，默认仍会阻止创建剪贴板；管理员可在 **控制台 → 访问策略** 中暂时关闭。
+### 6. 打开站点并配置 Turnstile
 
-### 6. 打开站点
+Worker 首次收到 `/api/config` 请求时会自动建表并创建管理员。使用管理员登录并完成首次改密后，进入 **控制台 → 访问策略**，在 Turnstile 凭据区域填写并保存 **Site Key** 与 **Secret Key**。
 
-Worker 首次收到 `/api/config` 请求时会自动建表并创建管理员。
+人机验证默认开启；在保存凭据或关闭开关前，创建剪贴板会被阻止。凭据保存在 D1 中，不通过 Worker 环境变量配置；Secret Key 保存后不会回显给浏览器。
 
 > 如果数据库已经初始化过，之后修改 `BOOTSTRAP_ADMIN_PASSWORD` 不会重置管理员密码。
 
@@ -218,7 +216,7 @@ npm run deploy
 3. 将真实的 `database_id` 写回 `wrangler.jsonc`
 4. 构建前端与静态资源
 5. 上传 Worker 和静态资源
-6. 如果设置了 `BOOTSTRAP_ADMIN_PASSWORD`、`TURNSTILE_SITE_KEY` 或 `TURNSTILE_SECRET_KEY`，自动写入 Worker Secret
+6. 如果设置了 `BOOTSTRAP_ADMIN_PASSWORD`，自动写入 Worker Secret
 7. 访问部署地址的 `/api/config`，触发首次数据库初始化
 
 ### 可选：覆盖初始管理员密码
@@ -238,30 +236,9 @@ npm run deploy
 
 未设置时使用默认密码 `rPHLX*71`，首次登录会强制修改。
 
-### 可选：通过 CLI 部署配置 Turnstile
+### 部署后配置 Turnstile
 
-在 Cloudflare Dashboard 的 **Turnstile** 中获取 Site Key 与 Secret Key，然后同时设置两个环境变量；两者必须同时提供或同时留空。
-
-macOS / Linux：
-
-```bash
-TURNSTILE_SITE_KEY='<site-key>' TURNSTILE_SECRET_KEY='<secret-key>' npm run deploy
-```
-
-Windows PowerShell：
-
-```powershell
-$env:TURNSTILE_SITE_KEY = '<site-key>'
-$env:TURNSTILE_SECRET_KEY = '<secret-key>'
-npm run deploy
-```
-
-若不设置，Turnstile 仍保持默认开启并采用失败关闭策略，创建剪贴板会被阻止，直到为 Worker 配置密钥或由管理员在控制台关闭。也可以手动写入：
-
-```bash
-npx wrangler secret put TURNSTILE_SITE_KEY
-npx wrangler secret put TURNSTILE_SECRET_KEY
-```
+Turnstile 凭据在管理员控制台管理，不需要设置 Worker 环境变量。部署后登录管理员账号，进入 **控制台 → 访问策略**，填写 Site Key 与 Secret Key 并保存；未配置前，人机验证保持默认开启并阻止创建。
 
 ### 部署前检查
 
@@ -301,7 +278,7 @@ npm run deploy:check
 - 会话使用 HttpOnly、SameSite=Strict Cookie；数据库只保存会话令牌的 SHA-256 哈希。
 - 过期剪贴板采用访问时惰性删除，避免额外 Cron 调用消耗额度；TTL 为 `0` 时永久保留。
 - 剪贴板密码不是账号密码；账号 Password Hash 与剪贴板解密密钥完全分离。
-- 开启 Turnstile 时，创建剪贴板采用失败关闭：Worker 调用 Cloudflare `siteverify`，拒绝缺失或无效 token，限制 token 最长 2048 字符，若响应包含 `action` 则必须为 `create_paste`；验证服务不可用时返回 `503`。Turnstile 脚本只在创建页按需加载。
+- 开启 Turnstile 时，创建剪贴板采用失败关闭：Worker 读取保存在 D1 中的凭据并调用 Cloudflare `siteverify`，拒绝缺失或无效 token，限制 token 最长 2048 字符，若响应包含 `action` 则必须为 `create_paste`；未填写凭据或验证服务不可用时返回 `503`。Secret Key 不会通过 API 返回浏览器，Turnstile 脚本只在创建页按需加载。
 
 ## 目录
 

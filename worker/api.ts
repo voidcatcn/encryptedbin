@@ -10,6 +10,7 @@ import type {
   LoginRequest,
   PasswordEnvelope,
   StoredPaste,
+  UpdateAdminSettingsRequest,
 } from '../shared/types'
 import {
   createSession,
@@ -21,6 +22,7 @@ import {
   getUserByUsername,
   hashPassword,
   loadSettings,
+  loadSettingsWithSecrets,
   normalizeUsername,
   randomToken,
   saveSettings,
@@ -191,7 +193,7 @@ async function checkRateLimit(
 }
 
 async function handleConfig(env: WorkerEnv): Promise<Response> {
-  const settings = await loadSettings(env.DB, env)
+  const settings = await loadSettings(env.DB)
   return json(toPublicConfig(settings))
 }
 
@@ -392,22 +394,49 @@ async function handleAdminUsers(request: Request, env: WorkerEnv): Promise<Respo
 
 async function handleGetSettings(request: Request, env: WorkerEnv): Promise<Response> {
   await requireAdmin(request, env)
-  return json(await loadSettings(env.DB, env))
+  return json(await loadSettings(env.DB))
 }
 
 async function handleUpdateSettings(request: Request, env: WorkerEnv): Promise<Response> {
   await requireAdmin(request, env)
-  const body = await readJson<AdminSettings>(request, 65_536)
-  const input = { ...body, updatedAt: Date.now() }
-  const error = validateSettings(input)
+  const body = await readJson<UpdateAdminSettingsRequest>(request, 65_536)
+  const error = validateSettings(body)
   if (error) throw new HttpError(400, error)
 
-  await saveSettings(env.DB, input)
-  return json(await loadSettings(env.DB, env))
+  const current = await loadSettingsWithSecrets(env.DB)
+  const nextSiteKey = body.turnstileSiteKey?.trim() || null
+  const providedSecretKey = body.turnstileSecretKey?.trim() || ''
+  const siteKeyChanged = nextSiteKey !== current.settings.turnstileSiteKey
+  let nextSecretKey: string | null
+  if (!nextSiteKey) {
+    nextSecretKey = null
+  } else if (providedSecretKey) {
+    nextSecretKey = providedSecretKey
+  } else if (!siteKeyChanged) {
+    nextSecretKey = current.turnstileSecretKey
+  } else {
+    nextSecretKey = null
+  }
+
+  const settings: AdminSettings = {
+    registrationEnabled: body.registrationEnabled,
+    guestPasteEnabled: body.guestPasteEnabled,
+    passwordlessPasteEnabled: body.passwordlessPasteEnabled,
+    maxPasteBytes: body.maxPasteBytes,
+    pasteTtlHours: body.pasteTtlHours,
+    defaultAlgorithm: body.defaultAlgorithm,
+    cryptoDefaults: body.cryptoDefaults,
+    turnstileEnabled: body.turnstileEnabled,
+    turnstileSiteKey: nextSiteKey,
+    turnstileConfigured: Boolean(nextSiteKey && nextSecretKey),
+    updatedAt: Date.now(),
+  }
+  await saveSettings(env.DB, settings, nextSecretKey)
+  return json(await loadSettings(env.DB))
 }
 
 async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Response> {
-  const settings = await loadSettings(env.DB, env)
+  const { settings, turnstileSecretKey } = await loadSettingsWithSecrets(env.DB)
   const user = await getSessionUser(request, env.DB)
 
   if (!user && !settings.guestPasteEnabled) {
@@ -419,7 +448,7 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
   validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
 
   if (settings.turnstileEnabled) {
-    await verifyTurnstile(request, env, body.turnstileToken)
+    await verifyTurnstile(request, settings.turnstileSiteKey, turnstileSecretKey, body.turnstileToken)
   }
 
   if (!body.hasPassword && !settings.passwordlessPasteEnabled) {
@@ -617,19 +646,18 @@ function toAuthUser(user: UserRow): AuthUser {
 
 async function verifyTurnstile(
   request: Request,
-  env: WorkerEnv,
+  siteKey: string | null,
+  secretKey: string | null,
   token: string | undefined,
 ): Promise<void> {
-  const secret = env.TURNSTILE_SECRET_KEY?.trim()
-  const siteKey = env.TURNSTILE_SITE_KEY?.trim()
-  if (!secret || !siteKey) {
+  if (!siteKey || !secretKey) {
     throw new HttpError(503, 'turnstile_not_configured')
   }
   if (typeof token !== 'string' || !token || token.length > 2048) {
     throw new HttpError(403, 'turnstile_failed')
   }
 
-  const form = new URLSearchParams({ secret, response: token })
+  const form = new URLSearchParams({ secret: secretKey, response: token })
   const remoteIp = getClientIp(request)
   if (remoteIp !== 'unknown') form.set('remoteip', remoteIp)
 

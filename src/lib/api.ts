@@ -9,6 +9,7 @@ import type {
   LoginRequest,
   PublicConfig,
   StoredPaste,
+  UpdateAdminSettingsRequest,
 } from '@shared/types'
 
 export class ApiClientError extends Error {
@@ -78,7 +79,7 @@ export const api = {
   getAdminOverview: () => request<AdminOverview>('/api/admin/overview'),
   getAdminUsers: () => request<{ users: AdminUserRow[] }>('/api/admin/users'),
   getAdminSettings: () => request<AdminSettings>('/api/admin/settings'),
-  updateAdminSettings: (settings: AdminSettings) =>
+  updateAdminSettings: (settings: UpdateAdminSettingsRequest) =>
     request<AdminSettings>('/api/admin/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),

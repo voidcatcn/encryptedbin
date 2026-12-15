@@ -42,6 +42,8 @@ const apiError = useApiError()
 const tab = ref('overview')
 const overview = ref<AdminOverview | null>(null)
 const settingsDraft = ref<AdminSettings | null>(null)
+const turnstileSecretKey = ref('')
+const savedTurnstileSiteKey = ref<string | null>(null)
 const users = ref<AdminUserRow[]>([])
 const loading = ref(false)
 const saving = ref(false)
@@ -58,6 +60,21 @@ const maxPasteKiB = computed({
     if (settingsDraft.value) settingsDraft.value.maxPasteBytes = Math.round(value * 1024)
   },
 })
+
+const turnstileSiteKey = computed({
+  get: () => settingsDraft.value?.turnstileSiteKey ?? '',
+  set: (value: string) => {
+    if (settingsDraft.value) settingsDraft.value.turnstileSiteKey = value
+  },
+})
+
+const turnstileSiteKeyChanged = computed(
+  () => (turnstileSiteKey.value.trim() || null) !== savedTurnstileSiteKey.value,
+)
+
+const turnstileCanKeepSecret = computed(
+  () => Boolean(settingsDraft.value?.turnstileConfigured && !turnstileSiteKeyChanged.value),
+)
 
 onMounted(() => {
   if (isAdmin.value && !isLocked.value) void load()
@@ -81,6 +98,8 @@ async function load(): Promise<void> {
     ])
     overview.value = nextOverview
     settingsDraft.value = nextSettings
+    savedTurnstileSiteKey.value = nextSettings.turnstileSiteKey
+    turnstileSecretKey.value = ''
     users.value = nextUsers.users
   } catch (cause) {
     error.value = apiError(cause)
@@ -95,7 +114,14 @@ async function save(): Promise<void> {
   error.value = ''
   saved.value = false
   try {
-    settingsDraft.value = await api.updateAdminSettings(settingsDraft.value)
+    const draft = settingsDraft.value
+    settingsDraft.value = await api.updateAdminSettings({
+      ...draft,
+      turnstileSiteKey: turnstileSiteKey.value.trim() || null,
+      turnstileSecretKey: turnstileSecretKey.value.trim() || undefined,
+    })
+    savedTurnstileSiteKey.value = settingsDraft.value.turnstileSiteKey
+    turnstileSecretKey.value = ''
     saved.value = true
     if (savedTimer) window.clearTimeout(savedTimer)
     savedTimer = window.setTimeout(() => { saved.value = false }, 2200)
@@ -346,6 +372,45 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                     <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.zeroKnowledgeBody') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
+                </div>
+              </div>
+            </section>
+
+            <section
+              v-if="settingsDraft.turnstileEnabled"
+              class="mt-5 border border-border bg-card p-5 sm:p-6"
+            >
+              <div>
+                <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.turnstileCredentialsTitle') }}</h2>
+                <p class="mt-1 max-w-2xl text-[11px] leading-5 text-muted-foreground">{{ $t('admin.turnstileCredentialsHint') }}</p>
+              </div>
+              <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                <div class="space-y-2">
+                  <Label for="turnstile-site-key" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    {{ $t('admin.turnstileSiteKeyLabel') }}
+                  </Label>
+                  <Input
+                    id="turnstile-site-key"
+                    v-model="turnstileSiteKey"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :placeholder="$t('admin.turnstileSiteKeyPlaceholder')"
+                    class="h-11 bg-background font-mono text-xs"
+                  />
+                </div>
+                <div class="space-y-2">
+                  <Label for="turnstile-secret-key" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    {{ $t('admin.turnstileSecretKeyLabel') }}
+                  </Label>
+                  <Input
+                    id="turnstile-secret-key"
+                    v-model="turnstileSecretKey"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :placeholder="turnstileCanKeepSecret ? $t('admin.turnstileSecretKeepPlaceholder') : $t('admin.turnstileSecretKeyPlaceholder')"
+                    class="h-11 bg-background font-mono text-xs"
+                  />
                 </div>
               </div>
             </section>
