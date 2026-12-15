@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import CryptoParamFields from './CryptoParamFields.vue'
+import TurnstileWidget from './TurnstileWidget.vue'
 
 interface CreatedLinks {
   id: string
@@ -71,13 +72,22 @@ const loading = ref(false)
 const error = ref('')
 const result = ref<CreatedLinks | null>(null)
 const copied = ref<'password-entry' | 'direct-dek' | 'direct-password' | 'delete' | null>(null)
+const turnstileToken = ref('')
+const turnstileError = ref('')
+const turnstileWidget = ref<{ reset: () => void } | null>(null)
 
 const selectedMeta = computed(() => ALGORITHM_META[algorithm.value])
 const byteCount = computed(() => new TextEncoder().encode(text.value).byteLength)
 const tooLarge = computed(() => byteCount.value > props.config.maxPasteBytes)
 const passwordRequired = computed(() => !props.config.passwordlessPasteEnabled)
+const turnstileRequired = computed(() => props.config.turnstileEnabled)
+const turnstileConfigured = computed(() => Boolean(props.config.turnstileSiteKey && props.config.turnstileConfigured))
 const canSubmit = computed(
-  () => Boolean(text.value) && !tooLarge.value && !loading.value && (!passwordRequired.value || Boolean(password.value)),
+  () => Boolean(text.value)
+    && !tooLarge.value
+    && !loading.value
+    && (!passwordRequired.value || Boolean(password.value))
+    && (!turnstileRequired.value || (turnstileConfigured.value && Boolean(turnstileToken.value))),
 )
 
 watch(algorithm, (value) => {
@@ -106,6 +116,14 @@ async function createPaste(): Promise<void> {
     error.value = t('create.passwordRequired')
     return
   }
+  if (turnstileRequired.value && !turnstileConfigured.value) {
+    error.value = t('create.turnstileNotConfigured')
+    return
+  }
+  if (turnstileRequired.value && !turnstileToken.value) {
+    error.value = t('create.turnstileRequiredError')
+    return
+  }
 
   loading.value = true
   try {
@@ -115,6 +133,7 @@ async function createPaste(): Promise<void> {
       contentIv: encrypted.contentIv,
       hasPassword: encrypted.hasPassword,
       passwordEnvelope: encrypted.passwordEnvelope,
+      turnstileToken: turnstileToken.value || undefined,
     })
 
     const links = buildShareLinks({
@@ -135,6 +154,7 @@ async function createPaste(): Promise<void> {
 
   } catch (cause) {
     error.value = apiError(cause)
+    turnstileWidget.value?.reset()
   } finally {
     loading.value = false
   }
@@ -170,6 +190,9 @@ function resetForAnother(): void {
   password.value = ''
   error.value = ''
   copied.value = null
+  turnstileToken.value = ''
+  turnstileError.value = ''
+  turnstileWidget.value?.reset()
 }
 
 </script>
@@ -324,6 +347,33 @@ function resetForAnother(): void {
                   </p>
                 </div>
               </div>
+            </section>
+
+            <section v-if="turnstileRequired" class="border border-border bg-card p-4">
+              <div class="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Cloudflare</p>
+                  <p class="mt-1 text-sm tracking-[-0.03em]">{{ $t('create.turnstileTitle') }}</p>
+                </div>
+                <ShieldCheck class="mt-0.5 size-4 shrink-0 text-accent" />
+              </div>
+
+              <template v-if="turnstileConfigured">
+                <TurnstileWidget
+                  ref="turnstileWidget"
+                  v-model="turnstileToken"
+                  :site-key="config.turnstileSiteKey || ''"
+                  @verified="turnstileError = ''"
+                  @expired="turnstileError = $t('create.turnstileRequiredError')"
+                  @error="turnstileError = $t('errors.turnstile_unavailable')"
+                />
+                <p class="mt-2 text-[11px] leading-5 text-muted-foreground">{{ $t('create.turnstileHint') }}</p>
+                <p v-if="turnstileError" class="mt-2 text-[11px] leading-5 text-destructive">{{ turnstileError }}</p>
+              </template>
+
+              <p v-else class="border border-accent/20 bg-accent/[0.04] p-3 text-[11px] leading-5 text-accent">
+                {{ $t('create.turnstileNotConfigured') }}
+              </p>
             </section>
 
             <Button

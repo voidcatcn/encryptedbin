@@ -191,7 +191,7 @@ async function checkRateLimit(
 }
 
 async function handleConfig(env: WorkerEnv): Promise<Response> {
-  const settings = await loadSettings(env.DB)
+  const settings = await loadSettings(env.DB, env)
   return json(toPublicConfig(settings))
 }
 
@@ -392,7 +392,7 @@ async function handleAdminUsers(request: Request, env: WorkerEnv): Promise<Respo
 
 async function handleGetSettings(request: Request, env: WorkerEnv): Promise<Response> {
   await requireAdmin(request, env)
-  return json(await loadSettings(env.DB))
+  return json(await loadSettings(env.DB, env))
 }
 
 async function handleUpdateSettings(request: Request, env: WorkerEnv): Promise<Response> {
@@ -403,11 +403,11 @@ async function handleUpdateSettings(request: Request, env: WorkerEnv): Promise<R
   if (error) throw new HttpError(400, error)
 
   await saveSettings(env.DB, input)
-  return json(await loadSettings(env.DB))
+  return json(await loadSettings(env.DB, env))
 }
 
 async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Response> {
-  const settings = await loadSettings(env.DB)
+  const settings = await loadSettings(env.DB, env)
   const user = await getSessionUser(request, env.DB)
 
   if (!user && !settings.guestPasteEnabled) {
@@ -417,6 +417,10 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
   await checkRateLimit(request, env, 'paste-create', { maxAttempts: 60, windowSeconds: 3600, blockSeconds: 3600 }, user?.id ?? 'guest')
   const body = await readJson<CreatePasteRequest>(request, MAX_JSON_BODY)
   validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
+
+  if (settings.turnstileEnabled) {
+    await verifyTurnstile(request, env, body.turnstileToken)
+  }
 
   if (!body.hasPassword && !settings.passwordlessPasteEnabled) {
     throw new HttpError(403, 'passwordless_disabled')
@@ -608,6 +612,46 @@ function toAuthUser(user: UserRow): AuthUser {
     role: user.role,
     forcePasswordChange: Boolean(user.force_password_change),
     createdAt: user.created_at,
+  }
+}
+
+async function verifyTurnstile(
+  request: Request,
+  env: WorkerEnv,
+  token: string | undefined,
+): Promise<void> {
+  const secret = env.TURNSTILE_SECRET_KEY?.trim()
+  const siteKey = env.TURNSTILE_SITE_KEY?.trim()
+  if (!secret || !siteKey) {
+    throw new HttpError(503, 'turnstile_not_configured')
+  }
+  if (typeof token !== 'string' || !token || token.length > 2048) {
+    throw new HttpError(403, 'turnstile_failed')
+  }
+
+  const form = new URLSearchParams({ secret, response: token })
+  const remoteIp = getClientIp(request)
+  if (remoteIp !== 'unknown') form.set('remoteip', remoteIp)
+
+  let response: Response
+  try {
+    response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch {
+    throw new HttpError(503, 'turnstile_unavailable')
+  }
+
+  const result = await response.json().catch(() => null) as {
+    success?: boolean
+    action?: string
+  } | null
+
+  if (!response.ok || !result?.success || (result.action && result.action !== 'create_paste')) {
+    throw new HttpError(403, 'turnstile_failed')
   }
 }
 

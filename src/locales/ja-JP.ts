@@ -111,6 +111,10 @@ export default {
     ctaButton: '作成を始める',
   },
   create: {
+    turnstileTitle: '人による確認',
+    turnstileHint: '作成する前に Cloudflare Turnstile の確認を完了してください。',
+    turnstileNotConfigured: '管理者が人による確認を有効にしましたが、Turnstile が設定されていないため、現在クリップボードを作成できません。',
+    turnstileRequiredError: '先に人による確認を完了してください',
     back: 'ホームへ戻る',
     eyebrow: '// 新しい暗号化ペイロード',
     enterContent: '暗号化する内容を入力してください',
@@ -221,6 +225,10 @@ export default {
     updateFailed: 'パスワードを更新できませんでした',
   },
   admin: {
+    turnstileTitle: 'Cloudflare Turnstile による確認',
+    turnstileBody: 'クリップボードを作成する前に Cloudflare Turnstile の確認を必須にします。既定で有効で、ここから無効にできます。',
+    turnstileConfigured: 'Site Key と Secret は設定済みです',
+    turnstileNotConfigured: '有効ですが、TURNSTILE_SITE_KEY と TURNSTILE_SECRET_KEY が設定されていません。クリップボード作成はブロックされます。',
     back: 'サイトへ戻る',
     eyebrow: '管理者コンソール',
     title: 'コンソール',
@@ -305,6 +313,10 @@ export default {
     },
   },
   errors: {
+    turnstile_failed: '人による確認に失敗しました。もう一度お試しください。',
+    turnstile_not_configured: 'Turnstile は有効ですが設定が完了していません',
+    turnstile_unavailable: '人による確認サービスは一時的に利用できません。しばらくしてからもう一度お試しください。',
+    settings_turnstile_invalid: 'Turnstile 設定の形式が無効です',
     rate_limited: "リクエストが多すぎます。しばらくしてから再試行してください。",
     unsupported_media_type: "サポートされていないリクエスト Content-Type です",
     network_error: 'サービスに接続できません。もう一度お試しください。',

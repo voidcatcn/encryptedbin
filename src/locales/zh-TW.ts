@@ -113,6 +113,10 @@ export default {
     "ctaButton": "開始建立"
   },
   "create": {
+    "turnstileTitle": "人機驗證",
+    "turnstileHint": "建立前請完成 Cloudflare Turnstile 驗證。",
+    "turnstileNotConfigured": "管理員已開啟人機驗證，但尚未設定 Turnstile，暫時無法建立剪貼簿。",
+    "turnstileRequiredError": "請先完成人機驗證",
     "back": "返回首頁",
     "enterContent": "請先輸入要加密的內容",
     "tooLarge": "內容超過目前上限 {size}",
@@ -223,6 +227,10 @@ export default {
     "updateFailed": "密碼更新失敗"
   },
   "admin": {
+    "turnstileTitle": "Cloudflare Turnstile 人機驗證",
+    "turnstileBody": "建立剪貼簿前需要完成 Cloudflare 人機驗證。預設開啟，可在此關閉。",
+    "turnstileConfigured": "已設定 Site Key 與 Secret",
+    "turnstileNotConfigured": "已開啟，但尚未設定 TURNSTILE_SITE_KEY 與 TURNSTILE_SECRET_KEY；建立剪貼簿會被阻止。",
     "back": "返回站點",
     "eyebrow": "管理員控制台",
     "title": "控制台",
@@ -307,6 +315,10 @@ export default {
     }
   },
   "errors": {
+    "turnstile_failed": "人機驗證失敗，請重試",
+    "turnstile_not_configured": "Turnstile 已啟用但尚未完成設定",
+    "turnstile_unavailable": "人機驗證服務暫時無法使用，請稍後重試",
+    "settings_turnstile_invalid": "人機驗證開關格式無效",
     "rate_limited": "請求過於頻繁，請稍後再試",
     "unsupported_media_type": "不支援此請求內容類型",
     "network_error": "無法連線到服務，請稍後重試",

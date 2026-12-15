@@ -33,6 +33,9 @@ function fallbackConfig(): PublicConfig {
     pasteTtlHours: 168,
     defaultAlgorithm: 'argon2id',
     cryptoDefaults: cloneCryptoDefaults(),
+    turnstileEnabled: true,
+    turnstileSiteKey: null,
+    turnstileConfigured: false,
   }
 }
 

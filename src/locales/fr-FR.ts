@@ -111,6 +111,10 @@ export default {
     ctaButton: 'Commencer',
   },
   create: {
+    turnstileTitle: 'Vérification humaine',
+    turnstileHint: 'Effectuez la vérification Cloudflare Turnstile avant de créer ce presse-papiers.',
+    turnstileNotConfigured: 'L’administrateur a activé la vérification humaine, mais Turnstile n’est pas configuré. La création est temporairement indisponible.',
+    turnstileRequiredError: 'Effectuez d’abord la vérification humaine',
     back: 'Retour à l’accueil',
     eyebrow: '// Nouvelle charge chiffrée',
     enterContent: 'Saisissez d’abord le contenu à chiffrer',
@@ -221,6 +225,10 @@ export default {
     updateFailed: 'Impossible de mettre à jour le mot de passe',
   },
   admin: {
+    turnstileTitle: 'Vérification humaine Cloudflare Turnstile',
+    turnstileBody: 'Demande aux visiteurs d’effectuer une vérification humaine Cloudflare avant de créer un presse-papiers. Activée par défaut, elle peut être désactivée ici.',
+    turnstileConfigured: 'Site Key et Secret configurés',
+    turnstileNotConfigured: 'Activée, mais TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY ne sont pas configurés. La création de presse-papiers sera bloquée.',
     back: 'Retour au site',
     eyebrow: 'Console d’administration',
     title: 'Console',
@@ -305,6 +313,10 @@ export default {
     },
   },
   errors: {
+    turnstile_failed: 'La vérification humaine a échoué. Réessayez.',
+    turnstile_not_configured: 'Turnstile est activé mais n’est pas configuré',
+    turnstile_unavailable: 'Le service de vérification humaine est temporairement indisponible. Réessayez plus tard.',
+    settings_turnstile_invalid: 'Paramètre Turnstile invalide',
     rate_limited: "Trop de requêtes. Réessayez plus tard.",
     unsupported_media_type: "Type de contenu de requête non pris en charge",
     network_error: 'Impossible de joindre le service. Réessayez.',

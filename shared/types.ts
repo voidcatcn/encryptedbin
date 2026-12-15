@@ -16,6 +16,9 @@ export interface PublicConfig {
   pasteTtlHours: number
   defaultAlgorithm: EncryptionAlgorithm
   cryptoDefaults: CryptoDefaults
+  turnstileEnabled: boolean
+  turnstileSiteKey: string | null
+  turnstileConfigured: boolean
 }
 
 export interface AdminSettings extends PublicConfig {
@@ -53,6 +56,7 @@ export interface CreatePasteRequest {
   contentIv: string
   hasPassword: boolean
   passwordEnvelope: PasswordEnvelope | null
+  turnstileToken?: string
 }
 
 export interface CreatePasteResponse {

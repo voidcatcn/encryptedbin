@@ -19,9 +19,10 @@ Backend: Cloudflare Workers Static Assets + D1
 - DEK direct share: the random key lives in the URL fragment (`#k=...`), is never sent to the server, and never appears as a password in the link.
 - Password direct share: the password lives in the query string, so anyone holding the link can open it. The client removes the password from the address bar immediately after decryption.
 - Public registration, guest creation, and DEK direct sharing can all be toggled by an administrator. New deployments start with registration and guest creation disabled.
+- Human verification: creating a clipboard requires Cloudflare Turnstile by default. The check fails closed while enabled without keys, and an administrator can turn it off in the console.
 - TTL accepts `0` for clips that never expire.
 - Seven languages: 简体中文, 繁體中文, English, 日本語, 한국어, Español, and Français. Browser language is detected automatically, the selected language is persisted, and API errors are localized through stable error codes.
-- Administrator console: access policy, default crypto parameters, expiry, payload limits, and a read-only account directory.
+- Administrator console: access policy, Turnstile toggle, default crypto parameters, expiry, payload limits, and a read-only account directory.
 - First deployment creates an administrator automatically:
   - Username: `admin`
   - Initial password: `rPHLX*71`
@@ -79,6 +80,17 @@ You can also run the services separately:
 npm run dev:api
 npm run dev
 ```
+
+### Local Turnstile testing
+
+Turnstile is enabled by default. Without keys, clipboard creation is blocked until the administrator disables verification or runtime keys are configured. Create a gitignored `.dev.vars` file in the project root with Cloudflare's official test keys:
+
+```dotenv
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+```
+
+These test keys always pass and work on `localhost` and `127.0.0.1`.
 
 ## Option 1: Cloudflare Dashboard / Workers Builds
 
@@ -141,7 +153,11 @@ Configure these variables for both Production and Preview environments.
 
 `dashboard:prepare` writes `D1_DATABASE_ID` into the temporary Wrangler configuration inside the build container. The deploy step creates the D1 binding automatically, so the real database ID does not need to be committed to the repository.
 
-### 4. Set the runtime administrator Secret
+### 4. Create a Turnstile widget
+
+In the Cloudflare dashboard, open **Turnstile → Add widget**, add the Worker's production hostname, and copy the **Site Key** and **Secret Key**.
+
+### 5. Set Worker runtime variables and secrets
 
 After the first deployment, open the Worker's:
 
@@ -149,15 +165,19 @@ After the first deployment, open the Worker's:
 Settings → Variables and Secrets
 ```
 
-Add a runtime Secret:
+Add these runtime values:
 
 ```text
 BOOTSTRAP_ADMIN_PASSWORD=<strong-password>
+TURNSTILE_SITE_KEY=<Site Key from Turnstile>
+TURNSTILE_SECRET_KEY=<Secret Key from Turnstile>
 ```
 
-Set it before the first visit to avoid starting with the default password. If it is omitted, the default password `rPHLX*71` is still used and must be changed on first login.
+`TURNSTILE_SITE_KEY` can be a variable or secret, and `TURNSTILE_SECRET_KEY` must be a secret. `BOOTSTRAP_ADMIN_PASSWORD` is optional; set it before the first visit to avoid starting with the default password.
 
-### 5. Open the site
+> These are Worker **runtime** variables and secrets, not Workers Builds **Build variables**. If Turnstile is not configured yet, its default behavior still blocks clipboard creation; an administrator can temporarily turn it off under **Console → Access policy**.
+
+### 6. Open the site
 
 On its first `/api/config` request, the Worker creates the tables and administrator automatically.
 
@@ -198,7 +218,7 @@ The script automatically:
 3. Writes the real `database_id` back to `wrangler.jsonc`
 4. Builds the frontend and static assets
 5. Uploads the Worker and static assets
-6. Writes `BOOTSTRAP_ADMIN_PASSWORD` as a Worker Secret when set
+6. Writes `BOOTSTRAP_ADMIN_PASSWORD`, `TURNSTILE_SITE_KEY`, and `TURNSTILE_SECRET_KEY` as Worker Secrets when set
 7. Requests `/api/config` at the deployed URL to trigger first-run database initialization
 
 ### Optional: override the initial administrator password
@@ -217,6 +237,31 @@ npm run deploy
 ```
 
 Without this variable, the default password `rPHLX*71` is used and must be changed on first login.
+
+### Optional: configure Turnstile during CLI deploy
+
+Get the Site Key and Secret Key from **Turnstile** in the Cloudflare dashboard, then set both variables. Set both or neither.
+
+macOS / Linux:
+
+```bash
+TURNSTILE_SITE_KEY='<site-key>' TURNSTILE_SECRET_KEY='<secret-key>' npm run deploy
+```
+
+Windows PowerShell:
+
+```powershell
+$env:TURNSTILE_SITE_KEY = '<site-key>'
+$env:TURNSTILE_SECRET_KEY = '<secret-key>'
+npm run deploy
+```
+
+If omitted, Turnstile remains enabled in fail-closed mode and blocks clipboard creation until it is configured for the Worker or disabled in the admin console. You can also set the values manually:
+
+```bash
+npx wrangler secret put TURNSTILE_SITE_KEY
+npx wrangler secret put TURNSTILE_SECRET_KEY
+```
 
 ### Pre-deployment check
 
@@ -256,6 +301,7 @@ npm run deploy:check
 - Sessions use HttpOnly, SameSite=Strict cookies. The database stores only SHA-256 hashes of session tokens.
 - Expired clips are deleted lazily when accessed, avoiding extra Cron invocations. A TTL of `0` keeps clips indefinitely.
 - Clipboard passwords are separate from account passwords. Account password hashes never derive clipboard decryption keys.
+- When Turnstile is enabled, clipboard creation fails closed: the Worker calls Cloudflare `siteverify`, rejects missing or invalid tokens, enforces a 2048-character token limit and the `create_paste` action when returned, and returns `503` if verification is unavailable. The Turnstile script loads only on the creation view.
 
 For the full security model, audit results, and residual risks, see [SECURITY.md](SECURITY.md).
 

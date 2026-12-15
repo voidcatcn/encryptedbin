@@ -111,6 +111,10 @@ export default {
     ctaButton: 'Empezar a crear',
   },
   create: {
+    turnstileTitle: 'Verificación humana',
+    turnstileHint: 'Completa la verificación de Cloudflare Turnstile antes de crear este portapapeles.',
+    turnstileNotConfigured: 'El administrador activó la verificación humana, pero Turnstile no está configurado. La creación no está disponible temporalmente.',
+    turnstileRequiredError: 'Completa primero la verificación humana',
     back: 'Volver al inicio',
     eyebrow: '// Nueva carga cifrada',
     enterContent: 'Introduce primero el contenido que quieres cifrar',
@@ -221,6 +225,10 @@ export default {
     updateFailed: 'No se pudo actualizar la contraseña',
   },
   admin: {
+    turnstileTitle: 'Verificación humana con Cloudflare Turnstile',
+    turnstileBody: 'Exige que los visitantes completen la verificación humana de Cloudflare antes de crear un portapapeles. Está activada por defecto y puede desactivarse aquí.',
+    turnstileConfigured: 'Site Key y Secret configurados',
+    turnstileNotConfigured: 'Activada, pero TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY no están configurados. Se bloqueará la creación de portapapeles.',
     back: 'Volver al sitio',
     eyebrow: 'Consola de administración',
     title: 'Consola',
@@ -305,6 +313,10 @@ export default {
     },
   },
   errors: {
+    turnstile_failed: 'La verificación humana falló. Inténtalo de nuevo.',
+    turnstile_not_configured: 'Turnstile está activado pero no configurado',
+    turnstile_unavailable: 'El servicio de verificación humana no está disponible temporalmente. Inténtalo más tarde.',
+    settings_turnstile_invalid: 'Ajuste de Turnstile no válido',
     rate_limited: "Demasiadas solicitudes. Inténtalo más tarde.",
     unsupported_media_type: "Tipo de contenido de solicitud no admitido",
     network_error: 'No se puede contactar con el servicio. Inténtalo de nuevo.',

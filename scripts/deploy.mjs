@@ -127,18 +127,39 @@ async function ensureDatabase() {
   return config
 }
 
-async function setBootstrapPasswordIfProvided() {
-  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD
-  if (!password) {
-    log('未设置 BOOTSTRAP_ADMIN_PASSWORD，将使用默认初始管理员密码并强制首次改密')
-    return
-  }
-  if (password.length < 12 || password.length > 128) {
+function readOptionalRuntimeSecrets() {
+  const bootstrapPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD
+  if (bootstrapPassword && (bootstrapPassword.length < 12 || bootstrapPassword.length > 128)) {
     throw new Error('BOOTSTRAP_ADMIN_PASSWORD must contain 12–128 characters')
   }
 
-  log('正在写入 BOOTSTRAP_ADMIN_PASSWORD Worker Secret…')
-  await runWrangler(['secret', 'put', 'BOOTSTRAP_ADMIN_PASSWORD'], { input: `${password}\n`, stream: true })
+  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY?.trim() || ''
+  const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY?.trim() || ''
+  if (Boolean(turnstileSiteKey) !== Boolean(turnstileSecretKey)) {
+    throw new Error('Set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or leave both unset')
+  }
+
+  return { bootstrapPassword, turnstileSiteKey, turnstileSecretKey }
+}
+
+async function putWorkerSecret(name, value) {
+  log(`正在写入 ${name} Worker Secret…`)
+  await runWrangler(['secret', 'put', name], { input: `${value}\n`, stream: true })
+}
+
+async function writeOptionalRuntimeSecrets(secrets) {
+  if (secrets.bootstrapPassword) {
+    await putWorkerSecret('BOOTSTRAP_ADMIN_PASSWORD', secrets.bootstrapPassword)
+  } else {
+    log('未设置 BOOTSTRAP_ADMIN_PASSWORD，将使用默认初始管理员密码并强制首次改密')
+  }
+
+  if (secrets.turnstileSiteKey) {
+    await putWorkerSecret('TURNSTILE_SITE_KEY', secrets.turnstileSiteKey)
+    await putWorkerSecret('TURNSTILE_SECRET_KEY', secrets.turnstileSecretKey)
+  } else {
+    log('未设置 Turnstile 密钥；人机验证保持默认开启并会阻止创建，可在控制台关闭或稍后配置 Worker 运行时变量')
+  }
 }
 
 async function triggerFirstBoot(deploymentOutput) {
@@ -166,6 +187,7 @@ async function triggerFirstBoot(deploymentOutput) {
 
 async function main() {
   log(dryRun ? '开始部署检查（不会创建 D1 或上传）' : '开始一键部署')
+  const runtimeSecrets = readOptionalRuntimeSecrets()
 
   if (!dryRun) await ensureDatabase()
 
@@ -181,7 +203,7 @@ async function main() {
 
   log('上传 Worker 与静态资源…')
   const deployment = await runWrangler(['deploy'], { stream: true })
-  await setBootstrapPasswordIfProvided()
+  await writeOptionalRuntimeSecrets(runtimeSecrets)
   await triggerFirstBoot(deployment.output)
   log('部署完成。首次打开站点或访问 /api/config 会自动完成数据库初始化。')
 }

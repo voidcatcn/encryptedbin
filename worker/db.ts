@@ -6,6 +6,8 @@ export interface WorkerEnv {
   DB: D1Database
   ASSETS: Fetcher
   BOOTSTRAP_ADMIN_PASSWORD?: string
+  TURNSTILE_SITE_KEY?: string
+  TURNSTILE_SECRET_KEY?: string
 }
 
 export interface UserRow {
@@ -26,6 +28,7 @@ export interface SettingsRow {
   crypto_defaults: string
   max_paste_bytes: number
   paste_ttl_hours: number
+  turnstile_enabled: number
   updated_at: number
 }
 
@@ -34,7 +37,7 @@ const DEFAULT_ADMIN_PASSWORD = 'rPHLX*71'
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000
 const DEFAULT_MAX_PASTE_BYTES = 262_144
 const DEFAULT_PASTE_TTL_HOURS = 168
-const SCHEMA_VERSION = '2'
+const SCHEMA_VERSION = '3'
 
 export const DUMMY_PASSWORD_HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$Ze70EMeh4FCvv1-JL4lSyQ$YakMN7DmrvoIUCbIN5jF5V2J9EPze5MG71XBYqi9ZKc'
@@ -214,8 +217,10 @@ export async function getSessionUser(request: Request, db: D1Database): Promise<
   return user ?? null
 }
 
-export async function loadSettings(db: D1Database): Promise<AdminSettings> {
+export async function loadSettings(db: D1Database, env?: WorkerEnv): Promise<AdminSettings> {
   const row = await db.prepare('SELECT * FROM settings WHERE id = 1').first<SettingsRow>()
+  const turnstileSiteKey = env?.TURNSTILE_SITE_KEY?.trim() || null
+  const turnstileConfigured = Boolean(turnstileSiteKey && env?.TURNSTILE_SECRET_KEY?.trim())
   if (!row) {
     return {
       registrationEnabled: false,
@@ -225,6 +230,9 @@ export async function loadSettings(db: D1Database): Promise<AdminSettings> {
       pasteTtlHours: DEFAULT_PASTE_TTL_HOURS,
       defaultAlgorithm: 'argon2id',
       cryptoDefaults: structuredClone(OWASP_CRYPTO_DEFAULTS),
+      turnstileEnabled: true,
+      turnstileSiteKey,
+      turnstileConfigured,
       updatedAt: Date.now(),
     }
   }
@@ -254,6 +262,9 @@ export async function loadSettings(db: D1Database): Promise<AdminSettings> {
     pasteTtlHours: row.paste_ttl_hours,
     defaultAlgorithm,
     cryptoDefaults,
+    turnstileEnabled: Boolean(row.turnstile_enabled),
+    turnstileSiteKey,
+    turnstileConfigured,
     updatedAt: row.updated_at,
   }
 }
@@ -267,6 +278,9 @@ export function toPublicConfig(settings: AdminSettings): PublicConfig {
     pasteTtlHours: settings.pasteTtlHours,
     defaultAlgorithm: settings.defaultAlgorithm,
     cryptoDefaults: settings.cryptoDefaults,
+    turnstileEnabled: settings.turnstileEnabled,
+    turnstileSiteKey: settings.turnstileSiteKey,
+    turnstileConfigured: settings.turnstileConfigured,
   }
 }
 
@@ -274,6 +288,7 @@ export function validateSettings(input: Partial<AdminSettings>): string | null {
   if (typeof input.registrationEnabled !== 'boolean') return 'settings_registration_invalid'
   if (typeof input.guestPasteEnabled !== 'boolean') return 'settings_guest_invalid'
   if (typeof input.passwordlessPasteEnabled !== 'boolean') return 'settings_passwordless_invalid'
+  if (typeof input.turnstileEnabled !== 'boolean') return 'settings_turnstile_invalid'
   if (!Number.isInteger(input.maxPasteBytes) || input.maxPasteBytes! < 16_384 || input.maxPasteBytes! > 2_097_152) {
     return 'settings_max_paste_range'
   }
@@ -297,13 +312,14 @@ export async function saveSettings(db: D1Database, settings: AdminSettings): Pro
     .prepare(
       `UPDATE settings SET
         registration_enabled = ?, guest_paste_enabled = ?, passwordless_paste_enabled = ?,
-        default_algorithm = ?, crypto_defaults = ?, max_paste_bytes = ?, paste_ttl_hours = ?, updated_at = ?
+        turnstile_enabled = ?, default_algorithm = ?, crypto_defaults = ?, max_paste_bytes = ?, paste_ttl_hours = ?, updated_at = ?
        WHERE id = 1`,
     )
     .bind(
       settings.registrationEnabled ? 1 : 0,
       settings.guestPasteEnabled ? 1 : 0,
       settings.passwordlessPasteEnabled ? 1 : 0,
+      settings.turnstileEnabled ? 1 : 0,
       settings.defaultAlgorithm,
       JSON.stringify(settings.cryptoDefaults),
       settings.maxPasteBytes,

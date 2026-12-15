@@ -113,6 +113,10 @@ export default {
     ctaButton: '开始创建',
   },
   create: {
+    turnstileTitle: '人机验证',
+    turnstileHint: '创建前请完成 Cloudflare Turnstile 验证。',
+    turnstileNotConfigured: '管理员已开启人机验证，但尚未配置 Turnstile，暂时无法创建剪贴板。',
+    turnstileRequiredError: '请先完成人机验证',
     back: '返回首页',
     enterContent: '请先输入要加密的内容',
     tooLarge: '内容超过当前上限 {size}',
@@ -223,6 +227,10 @@ export default {
     updateFailed: '密码更新失败',
   },
   admin: {
+    turnstileTitle: 'Cloudflare Turnstile 人机验证',
+    turnstileBody: '创建剪贴板前需要完成 Cloudflare 人机验证。默认开启，可在此关闭。',
+    turnstileConfigured: '已配置 Site Key 与 Secret',
+    turnstileNotConfigured: '已开启，但尚未配置 TURNSTILE_SITE_KEY 与 TURNSTILE_SECRET_KEY；创建剪贴板会被阻止。',
     back: '返回站点',
     eyebrow: '管理员控制台',
     title: '控制台',
@@ -307,6 +315,10 @@ export default {
     },
   },
   errors: {
+    turnstile_failed: '人机验证失败，请重试',
+    turnstile_not_configured: 'Turnstile 已启用但尚未完成配置',
+    turnstile_unavailable: '人机验证服务暂时不可用，请稍后重试',
+    settings_turnstile_invalid: '人机验证开关格式无效',
     rate_limited: '请求过于频繁，请稍后再试',
     unsupported_media_type: '请求内容类型不受支持',
     network_error: '无法连接到服务，请稍后重试',

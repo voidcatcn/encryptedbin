@@ -317,6 +317,22 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="bg-card p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
+                    <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.turnstileTitle') }}</h2>
+                    <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.turnstileBody') }}</p>
+                    <p
+                      v-if="settingsDraft.turnstileEnabled"
+                      class="mt-2 text-[11px] leading-5"
+                      :class="settingsDraft.turnstileConfigured ? 'text-accent' : 'text-destructive'"
+                    >
+                      {{ settingsDraft.turnstileConfigured ? $t('admin.turnstileConfigured') : $t('admin.turnstileNotConfigured') }}
+                    </p>
+                  </div>
+                  <Switch v-model="settingsDraft.turnstileEnabled" />
+                </div>
+              </div>
+              <div class="bg-card p-5">
+                <div class="flex items-start justify-between gap-4">
+                  <div>
                     <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.dekTitle') }}</h2>
                     <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.dekBody') }}</p>
                   </div>

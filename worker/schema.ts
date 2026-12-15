@@ -32,6 +32,7 @@ export const SCHEMA_STATEMENTS = [
     registration_enabled INTEGER NOT NULL DEFAULT 0,
     guest_paste_enabled INTEGER NOT NULL DEFAULT 0,
     passwordless_paste_enabled INTEGER NOT NULL DEFAULT 1,
+    turnstile_enabled INTEGER NOT NULL DEFAULT 1,
     default_algorithm TEXT NOT NULL DEFAULT 'argon2id',
     crypto_defaults TEXT NOT NULL,
     max_paste_bytes INTEGER NOT NULL DEFAULT 262144,
@@ -72,6 +73,11 @@ export const SCHEMA_STATEMENTS = [
 
 export async function ensureSchema(db: D1Database): Promise<void> {
   await db.batch(SCHEMA_STATEMENTS.map(statement => db.prepare(statement)))
+
+  const columns = await db.prepare('PRAGMA table_info(settings)').all<{ name: string }>()
+  if (!(columns.results ?? []).some(column => column.name === 'turnstile_enabled')) {
+    await db.prepare('ALTER TABLE settings ADD COLUMN turnstile_enabled INTEGER NOT NULL DEFAULT 1').run()
+  }
 }
 export function getSchemaSql(): string {
   return `${SCHEMA_STATEMENTS.join(';\n')};\n`

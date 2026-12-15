@@ -113,6 +113,10 @@ export default {
     ctaButton: 'Start creating',
   },
   create: {
+    turnstileTitle: 'Human verification',
+    turnstileHint: 'Complete Cloudflare Turnstile verification before creating this clipboard.',
+    turnstileNotConfigured: 'The administrator enabled human verification, but Turnstile is not configured. Clipboard creation is temporarily unavailable.',
+    turnstileRequiredError: 'Complete human verification first',
     back: 'Back home',
     enterContent: 'Enter the content to encrypt first',
     tooLarge: 'Content exceeds the current limit of {size}',
@@ -223,6 +227,10 @@ export default {
     updateFailed: 'Could not update the password',
   },
   admin: {
+    turnstileTitle: 'Cloudflare Turnstile',
+    turnstileBody: 'Require visitors to complete Cloudflare human verification before creating a clipboard. Enabled by default; you can turn it off here.',
+    turnstileConfigured: 'Site Key and Secret are configured',
+    turnstileNotConfigured: 'Enabled, but TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are not configured. Clipboard creation will be blocked.',
     back: 'Back to site',
     eyebrow: 'Administrator console',
     title: 'Console',
@@ -307,6 +315,10 @@ export default {
     },
   },
   errors: {
+    turnstile_failed: 'Human verification failed. Please try again.',
+    turnstile_not_configured: 'Turnstile is enabled but not configured',
+    turnstile_unavailable: 'Human verification is temporarily unavailable. Please try again later.',
+    settings_turnstile_invalid: 'Invalid Turnstile setting',
     rate_limited: "Too many requests. Please try again later.",
     unsupported_media_type: "Unsupported request content type",
     network_error: 'Unable to reach the service. Please try again.',

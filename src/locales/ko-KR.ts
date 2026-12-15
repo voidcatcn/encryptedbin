@@ -111,6 +111,10 @@ export default {
     ctaButton: '만들기 시작',
   },
   create: {
+    turnstileTitle: '사람 확인',
+    turnstileHint: '클립보드를 만들기 전에 Cloudflare Turnstile 확인을 완료하세요.',
+    turnstileNotConfigured: '관리자가 사람 확인을 켰지만 Turnstile이 설정되지 않아 지금은 클립보드를 만들 수 없습니다.',
+    turnstileRequiredError: '먼저 사람 확인을 완료하세요',
     back: '홈으로 돌아가기',
     eyebrow: '// 새 암호화 페이로드',
     enterContent: '암호화할 내용을 먼저 입력해 주세요',
@@ -221,6 +225,10 @@ export default {
     updateFailed: '비밀번호를 변경하지 못했습니다',
   },
   admin: {
+    turnstileTitle: 'Cloudflare Turnstile 사람 확인',
+    turnstileBody: '클립보드를 만들기 전에 Cloudflare 사람 확인을 요구합니다. 기본적으로 켜져 있으며 여기서 끌 수 있습니다.',
+    turnstileConfigured: 'Site Key와 Secret이 설정되었습니다',
+    turnstileNotConfigured: '켜져 있지만 TURNSTILE_SITE_KEY와 TURNSTILE_SECRET_KEY가 설정되지 않아 클립보드 생성이 차단됩니다.',
     back: '사이트로 돌아가기',
     eyebrow: '관리자 콘솔',
     title: '콘솔',
@@ -305,6 +313,10 @@ export default {
     },
   },
   errors: {
+    turnstile_failed: '사람 확인에 실패했습니다. 다시 시도하세요.',
+    turnstile_not_configured: 'Turnstile이 활성화되어 있지만 설정되지 않았습니다',
+    turnstile_unavailable: '사람 확인 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.',
+    settings_turnstile_invalid: 'Turnstile 설정 형식이 잘못되었습니다',
     rate_limited: "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
     unsupported_media_type: "지원되지 않는 요청 콘텐츠 유형입니다",
     network_error: '서비스에 연결할 수 없습니다. 다시 시도해 주세요.',
