@@ -24,7 +24,7 @@ const emit = defineEmits<{ home: [] }>()
         </nav>
       </div>
 
-      <div class="mt-10 flex flex-col gap-2 border-t border-border pt-5 text-[10px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div class="mt-10 flex flex-col gap-2 border-t border-border pt-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>{{ $t('footer.builtForBrowser') }}</span>
         <span class="font-mono">{{ $t('footer.noTelemetry') }}</span>
       </div>

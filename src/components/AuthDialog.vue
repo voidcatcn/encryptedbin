@@ -71,16 +71,15 @@ async function submit(): Promise<void> {
 
 <template>
   <Dialog :open="open" @update:open="setOpen">
-    <DialogContent class="max-w-md border-border bg-popover p-0 shadow-[0_30px_80px_rgba(61,45,28,0.22)] sm:max-w-md">
+    <DialogContent class="max-w-md bg-popover p-0 shadow-[0_30px_80px_rgba(61,45,28,0.22)] sm:max-w-md">
       <div class="border-b border-border bg-card p-6">
         <div class="mb-5 flex items-start justify-between">
           <div class="grid size-10 place-items-center bg-foreground text-background">
             <LockKeyhole class="size-4" />
           </div>
-          <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{{ $t('auth.accessLabel') }}</span>
         </div>
         <DialogHeader class="space-y-1.5 text-left">
-          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">{{ $t('auth.title') }}</DialogTitle>
+          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.03em]">{{ $t('auth.title') }}</DialogTitle>
           <DialogDescription class="text-xs leading-6 text-muted-foreground">
             {{ $t('auth.description') }}
           </DialogDescription>
@@ -89,14 +88,14 @@ async function submit(): Promise<void> {
 
       <div class="p-6">
         <Tabs v-model="mode" class="gap-5">
-          <TabsList class="w-full border border-border bg-muted/60">
+          <TabsList class="h-10 w-full border border-border bg-muted/60">
             <TabsTrigger value="login">{{ $t('auth.loginTab') }}</TabsTrigger>
             <TabsTrigger value="register" :disabled="!canRegister">{{ $t('auth.registerTab') }}</TabsTrigger>
           </TabsList>
 
           <form class="space-y-4" @submit.prevent="submit">
             <div class="space-y-2">
-              <Label for="auth-username" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <Label for="auth-username" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                 {{ $t('auth.username') }}
               </Label>
               <Input
@@ -104,18 +103,18 @@ async function submit(): Promise<void> {
                 v-model="username"
                 autocomplete="username"
                 placeholder="your_handle"
-                class="h-10 bg-background"
+                class="h-11 bg-background"
               />
             </div>
 
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <Label for="auth-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <Label for="auth-password" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   {{ $t('auth.password') }}
                 </Label>
                 <button
                   type="button"
-                  class="text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                  class="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                   @click="showPassword = !showPassword"
                 >
                   {{ showPassword ? $t('auth.hide') : $t('auth.show') }}
@@ -128,14 +127,14 @@ async function submit(): Promise<void> {
                   :type="showPassword ? 'text' : 'password'"
                   :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
                   placeholder="••••••••••••"
-                  class="h-10 bg-background pr-10"
+                  class="h-11 bg-background pr-10"
                 />
                 <component
                   :is="showPassword ? EyeOff : Eye"
                   class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
               </div>
-              <p v-if="mode === 'register'" class="text-[10px] leading-5 text-muted-foreground">
+              <p v-if="mode === 'register'" class="text-[11px] leading-5 text-muted-foreground">
                 {{ $t('auth.registerHint') }}
               </p>
             </div>
@@ -146,7 +145,7 @@ async function submit(): Promise<void> {
 
             <Button
               type="submit"
-              class="h-10 w-full bg-accent text-accent-foreground hover:bg-accent/90"
+              class="h-11 w-full bg-accent text-accent-foreground hover:bg-accent/90"
               :disabled="loading || (mode === 'register' && !canRegister)"
             >
               <LoaderCircle v-if="loading" class="animate-spin" />
@@ -154,7 +153,7 @@ async function submit(): Promise<void> {
               {{ mode === 'login' ? $t('auth.submitLogin') : $t('auth.submitRegister') }}
             </Button>
 
-            <p v-if="!canRegister" class="text-center text-[10px] leading-5 text-muted-foreground">
+            <p v-if="!canRegister" class="text-center text-[11px] leading-5 text-muted-foreground">
               {{ $t('auth.registrationClosed') }}
             </p>
           </form>

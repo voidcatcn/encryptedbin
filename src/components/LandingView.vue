@@ -55,16 +55,7 @@ onUnmounted(() => {
 
       <div class="relative mx-auto grid min-h-[calc(100dvh-4rem)] max-w-[1440px] items-center gap-16 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-24">
         <div class="max-w-[760px]">
-          <div class="mb-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-border pb-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            <span class="text-accent">{{ $t('landing.eyebrow') }}</span>
-            <span>{{ $t('landing.issue') }}</span>
-            <span class="ml-auto hidden items-center gap-2 sm:inline-flex">
-              <span class="size-1.5 rounded-full bg-accent" />
-              {{ $t('landing.browserFirst') }}
-            </span>
-          </div>
-
-          <h1 class="display-serif text-[clamp(4rem,8.5vw,8.4rem)] font-semibold leading-[0.84] tracking-[-0.07em] text-foreground">
+          <h1 class="display-serif text-[clamp(3.5rem,7.5vw,6rem)] font-semibold leading-[0.94] tracking-[-0.035em] text-foreground">
             {{ $t('landing.titleStart') }}<br />
             {{ $t('landing.titleMiddle') }}<span class="relative ml-[0.08em] inline-block text-accent">
               {{ $t('landing.titleAccent') }}
@@ -98,15 +89,15 @@ onUnmounted(() => {
           <div class="mt-12 grid max-w-[610px] gap-px border border-border bg-border sm:grid-cols-3">
             <div class="bg-background px-4 py-4">
               <p class="font-mono text-lg text-foreground">0</p>
-              <p class="mt-1 text-[10px] text-muted-foreground">{{ $t('common.bytesPlaintext') }}</p>
+              <p class="mt-1 text-[11px] text-muted-foreground">{{ $t('common.bytesPlaintext') }}</p>
             </div>
             <div class="bg-background px-4 py-4">
               <p class="font-mono text-lg text-foreground">256</p>
-              <p class="mt-1 text-[10px] text-muted-foreground">{{ $t('common.randomContentKey') }}</p>
+              <p class="mt-1 text-[11px] text-muted-foreground">{{ $t('common.randomContentKey') }}</p>
             </div>
             <div class="bg-background px-4 py-4">
               <p class="font-mono text-lg text-foreground">#k</p>
-              <p class="mt-1 text-[10px] text-muted-foreground">{{ $t('common.keyNotInRequest') }}</p>
+              <p class="mt-1 text-[11px] text-muted-foreground">{{ $t('common.keyNotInRequest') }}</p>
             </div>
           </div>
         </div>
@@ -114,15 +105,15 @@ onUnmounted(() => {
         <div class="relative mx-auto w-full max-w-[560px] lg:justify-self-end">
           <div class="absolute -inset-5 border border-accent/20" />
           <div class="absolute -left-3 top-16 hidden h-36 w-px bg-accent sm:block" />
-          <div class="absolute -left-[22px] top-12 hidden -rotate-90 font-mono text-[9px] uppercase tracking-[0.22em] text-accent sm:block">
+          <div class="absolute -left-[22px] top-12 hidden -rotate-90 font-mono text-[10px] uppercase tracking-[0.22em] text-accent sm:block">
             {{ $t('landing.plaintextStaysHere') }}
           </div>
 
-          <div class="relative rotate-[1.2deg] border border-border bg-card p-2 shadow-[0_28px_70px_rgba(71,57,38,0.16)]">
+          <div class="relative rotate-[1.2deg] bg-card p-2 shadow-[0_28px_70px_rgba(71,57,38,0.16)]">
             <div class="border border-border/80 p-5 sm:p-7">
               <div class="flex items-start justify-between gap-4 border-b border-border pb-5">
                 <div>
-                  <p class="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('landing.notePrivateLabel') }}</p>
+                  <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('landing.notePrivateLabel') }}</p>
                   <p class="mt-2 font-heading text-2xl font-semibold tracking-[-0.04em]">{{ $t('landing.noteTitle') }}</p>
                 </div>
                 <div class="grid size-16 shrink-0 place-items-center rounded-full border border-accent/50 text-center text-accent">
@@ -134,7 +125,7 @@ onUnmounted(() => {
               </div>
 
               <div class="mt-6">
-                <div class="mb-3 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div class="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   <span>{{ statusLabel }}</span>
                   <span>{{ finalized ? $t('common.sealed') : $t('landing.noteWorkingShort') }}</span>
                 </div>
@@ -165,7 +156,7 @@ onUnmounted(() => {
                 </div>
               </div>
 
-              <div class="mt-6 flex items-center justify-between border-t border-border pt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+              <div class="mt-6 flex items-center justify-between border-t border-border pt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                 <span class="inline-flex items-center gap-2 text-accent"><Fingerprint class="size-3.5" /> {{ $t('landing.noteLocalDevice') }}</span>
                 <span>EB / ZK</span>
               </div>
@@ -209,8 +200,7 @@ onUnmounted(() => {
     <section id="architecture" class="mx-auto max-w-[1440px] px-4 py-24 sm:px-6 lg:px-10 lg:py-32">
       <div class="grid gap-16 lg:grid-cols-[0.72fr_1.28fr]">
         <div class="lg:sticky lg:top-28 lg:self-start">
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">{{ $t('landing.architectureEyebrow') }}</p>
-          <h2 class="display-serif mt-5 max-w-md text-5xl font-semibold leading-[0.95] tracking-[-0.055em] sm:text-6xl">
+          <h2 class="display-serif mt-5 max-w-md text-5xl font-semibold leading-[0.95] tracking-[-0.03em] sm:text-6xl">
             {{ $t('landing.architectureTitleStart') }}<br />{{ $t('landing.architectureTitleEnd') }}
           </h2>
           <p class="mt-6 max-w-sm text-sm leading-7 text-muted-foreground">
@@ -223,7 +213,7 @@ onUnmounted(() => {
             <div class="font-heading text-5xl font-semibold leading-none text-border transition-colors group-hover:text-accent">01</div>
             <div class="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] sm:gap-8">
               <div>
-                <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{{ $t('landing.step1Label') }}</p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{{ $t('landing.step1Label') }}</p>
                 <h3 class="mt-2 text-xl font-semibold tracking-[-0.035em]">{{ $t('landing.step1Title') }}</h3>
               </div>
               <p class="text-sm leading-7 text-muted-foreground">
@@ -236,7 +226,7 @@ onUnmounted(() => {
             <div class="font-heading text-5xl font-semibold leading-none text-border transition-colors group-hover:text-accent">02</div>
             <div class="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] sm:gap-8">
               <div>
-                <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{{ $t('landing.step2Label') }}</p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{{ $t('landing.step2Label') }}</p>
                 <h3 class="mt-2 text-xl font-semibold tracking-[-0.035em]">{{ $t('landing.step2Title') }}</h3>
               </div>
               <p class="text-sm leading-7 text-muted-foreground">
@@ -249,7 +239,7 @@ onUnmounted(() => {
             <div class="font-heading text-5xl font-semibold leading-none text-border transition-colors group-hover:text-accent">03</div>
             <div class="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] sm:gap-8">
               <div>
-                <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{{ $t('landing.step3Label') }}</p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{{ $t('landing.step3Label') }}</p>
                 <h3 class="mt-2 text-xl font-semibold tracking-[-0.035em]">{{ $t('landing.step3Title') }}</h3>
               </div>
               <p class="text-sm leading-7 text-muted-foreground">
@@ -265,11 +255,10 @@ onUnmounted(() => {
       <div class="pointer-events-none absolute -right-24 -top-24 font-heading text-[30rem] font-semibold leading-none text-accent-foreground/[0.06]">0</div>
       <div class="relative mx-auto grid max-w-[1440px] gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:px-10 lg:py-28">
         <div>
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent-foreground/70">{{ $t('landing.securityEyebrow') }}</p>
-          <h2 class="display-serif mt-6 max-w-4xl text-5xl font-semibold leading-[0.96] tracking-[-0.055em] sm:text-7xl">
+          <h2 class="display-serif mt-6 max-w-4xl text-5xl font-semibold leading-[0.96] tracking-[-0.03em] sm:text-7xl">
             {{ $t('landing.securityTitleStart') }}<br />{{ $t('landing.securityTitleEnd') }}
           </h2>
-          <div class="mt-10 flex items-center gap-3 text-sm text-accent-foreground/75">
+          <div class="mt-10 flex items-center gap-3 text-sm text-accent-foreground/90">
             <LockKeyhole class="size-4" />
             <span>{{ $t('landing.securityTagline') }}</span>
           </div>
@@ -277,15 +266,15 @@ onUnmounted(() => {
 
         <div class="grid content-end border-t border-accent-foreground/25">
           <div class="grid gap-3 border-b border-accent-foreground/20 py-5 sm:grid-cols-[34px_1fr]">
-            <span class="font-mono text-[10px] text-accent-foreground/55">01</span>
+            <span class="font-mono text-[10px] text-accent-foreground/75">01</span>
             <p class="text-sm leading-7">{{ $t('landing.securityItem1') }}</p>
           </div>
           <div class="grid gap-3 border-b border-accent-foreground/20 py-5 sm:grid-cols-[34px_1fr]">
-            <span class="font-mono text-[10px] text-accent-foreground/55">02</span>
+            <span class="font-mono text-[10px] text-accent-foreground/75">02</span>
             <p class="text-sm leading-7">{{ $t('landing.securityItem2') }}</p>
           </div>
           <div class="grid gap-3 py-5 sm:grid-cols-[34px_1fr]">
-            <span class="font-mono text-[10px] text-accent-foreground/55">03</span>
+            <span class="font-mono text-[10px] text-accent-foreground/75">03</span>
             <p class="text-sm leading-7">{{ $t('landing.securityItem3') }}</p>
           </div>
         </div>
@@ -297,11 +286,7 @@ onUnmounted(() => {
         <div class="absolute right-[8%] top-0 hidden h-full w-px bg-accent/35 lg:block" />
         <div class="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <div class="mb-6 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-              <span class="size-1.5 rounded-full bg-accent" />
-              {{ $t('landing.ctaEyebrow') }}
-            </div>
-            <h2 class="display-serif max-w-4xl text-6xl font-semibold leading-[0.9] tracking-[-0.065em] sm:text-8xl">
+            <h2 class="display-serif max-w-4xl text-6xl font-semibold leading-[0.94] tracking-[-0.035em] sm:text-8xl">
               {{ $t('landing.ctaTitleStart') }}<br /><span class="text-muted-foreground">{{ $t('landing.ctaTitleEnd') }}</span>
             </h2>
             <div class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">

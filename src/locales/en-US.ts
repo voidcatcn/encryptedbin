@@ -4,6 +4,7 @@ export default {
     description: 'EncryptedBin is a zero-knowledge encrypted clipboard. Content is encrypted in the browser and the server stores only unreadable ciphertext.',
   },
   common: {
+    close: 'Close',
     appName: 'EncryptedBin',
     skipToContent: 'Skip to content',
     never: 'Never expires',

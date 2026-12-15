@@ -151,7 +151,7 @@ async function logout(): Promise<void> {
         <span class="font-heading text-2xl font-semibold">E</span>
         <span class="absolute -right-1.5 -top-1.5 size-3 rounded-full bg-accent" />
       </div>
-      <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{{ $t('boot.title') }}</p>
+      <p class="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{{ $t('boot.title') }}</p>
       <div class="mx-auto mt-4 h-px w-44 overflow-hidden bg-border">
         <div class="h-full w-1/3 animate-[signal-pulse_1.2s_ease-in-out_infinite] bg-accent" />
       </div>
@@ -204,7 +204,7 @@ async function logout(): Promise<void> {
           <div class="mx-auto grid size-12 place-items-center border border-accent/30 bg-accent/[0.06] text-accent">
             <KeyRound class="size-5" />
           </div>
-          <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.05em]">{{ $t('admin.adminRequiredTitle') }}</h1>
+          <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.03em]">{{ $t('admin.adminRequiredTitle') }}</h1>
           <p class="mt-3 text-sm leading-7 text-muted-foreground">{{ $t('admin.adminRequiredBody') }}</p>
           <Button class="mt-7 bg-accent text-accent-foreground hover:bg-accent/90" @click="authOpen = true">
             {{ $t('auth.loginTab') }}

@@ -4,6 +4,7 @@ export default {
     description: 'EncryptedBin es un portapapeles cifrado de conocimiento cero. El contenido se cifra en el navegador y el servidor solo guarda texto cifrado ilegible.',
   },
   common: {
+    close: 'Cerrar',
     appName: 'EncryptedBin',
     skipToContent: 'Saltar al contenido',
     never: 'Nunca caduca',

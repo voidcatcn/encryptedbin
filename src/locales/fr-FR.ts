@@ -4,6 +4,7 @@ export default {
     description: 'EncryptedBin est un presse-papiers chiffré à connaissance nulle. Le contenu est chiffré dans le navigateur et le serveur ne conserve qu’un texte chiffré illisible.',
   },
   common: {
+    close: 'Fermer',
     appName: 'EncryptedBin',
     skipToContent: 'Aller au contenu',
     never: 'N’expire jamais',

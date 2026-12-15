@@ -142,7 +142,7 @@ async function copyContent(): Promise<void> {
     <div class="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-10 lg:py-16">
       <button
         type="button"
-        class="mb-8 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
+        class="mb-8 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
         @click="emit('back')"
       >
         <ArrowLeft class="size-3.5" />
@@ -152,19 +152,19 @@ async function copyContent(): Promise<void> {
       <div v-if="loading" class="grid min-h-[420px] place-items-center border border-border bg-card">
         <div class="text-center">
           <LoaderCircle class="mx-auto size-6 animate-spin text-accent" />
-          <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('paste.fetching') }}</p>
+          <p class="mt-4 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('paste.fetching') }}</p>
         </div>
       </div>
 
       <div v-else-if="error" class="border border-border bg-card p-8 text-center sm:p-14">
         <ShieldAlert class="mx-auto size-8 text-destructive" />
-        <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.05em]">{{ $t('paste.errorTitle') }}</h1>
+        <h1 class="display-serif mt-5 text-4xl font-semibold tracking-[-0.03em]">{{ $t('paste.errorTitle') }}</h1>
         <p class="mt-3 text-sm leading-7 text-muted-foreground">{{ error }}</p>
         <Button class="mt-7 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">{{ $t('common.returnHome') }}</Button>
       </div>
 
       <template v-else-if="paste">
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
           <span class="inline-flex items-center gap-2">
             <span class="size-1.5 rounded-full bg-accent" />
             {{ isUnlocked ? $t('paste.decryptedLocally') : $t('paste.ciphertextReceived') }}
@@ -172,18 +172,18 @@ async function copyContent(): Promise<void> {
           <span class="inline-flex items-center gap-2"><Clock3 class="size-3" /> {{ expiresText }}</span>
         </div>
 
-        <section class="overflow-hidden border border-border bg-card shadow-[0_24px_65px_rgba(71,57,38,0.1)]">
+        <section class="overflow-hidden border border-border bg-card">
           <div class="flex items-center justify-between border-b border-border px-4 py-3 sm:px-5">
-            <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
               <component :is="isUnlocked ? Unlock : LockKeyhole" class="size-3.5 text-accent" />
               {{ isUnlocked ? $t('paste.plaintextLocal') : $t('paste.locked') }}
             </div>
-            <span class="text-[9px] uppercase tracking-wider text-muted-foreground">{{ paste.id }}</span>
+            <span class="text-[10px] uppercase tracking-wider text-muted-foreground">{{ paste.id }}</span>
           </div>
 
           <div v-if="isUnlocked" class="p-4 sm:p-6">
             <div class="mb-4 flex items-center justify-between gap-3">
-              <div class="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-accent">
+              <div class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-accent">
                 <ShieldCheck class="size-3.5" />
                 {{ $t('paste.authenticated') }}
               </div>
@@ -201,7 +201,7 @@ async function copyContent(): Promise<void> {
               <div class="mx-auto grid size-12 place-items-center border border-accent/30 bg-accent/[0.05] text-accent">
                 <KeyRound class="size-5" />
               </div>
-              <h1 class="display-serif mt-6 text-center text-4xl font-semibold tracking-[-0.05em]">
+              <h1 class="display-serif mt-6 text-center text-4xl font-semibold tracking-[-0.03em]">
                 {{ needsPassword ? $t('paste.passwordTitle') : $t('paste.missingKeyTitle') }}
               </h1>
               <p class="mt-3 text-center text-sm leading-7 text-muted-foreground">
@@ -214,7 +214,7 @@ async function copyContent(): Promise<void> {
               </p>
 
               <form v-if="needsPassword" class="mt-7 space-y-3" @submit.prevent="unlockWithPassword">
-                <Label for="paste-password" class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                <Label for="paste-password" class="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   {{ $t('paste.passwordLabel') }}
                 </Label>
                 <Input

@@ -4,6 +4,7 @@ export default {
     description: 'EncryptedBin 是一个零知识加密剪贴板。正文在浏览器中完成加密，服务端只保存无法阅读的密文。',
   },
   common: {
+    close: '关闭',
     appName: 'EncryptedBin',
     skipToContent: '跳到主要内容',
     never: '永不过期',

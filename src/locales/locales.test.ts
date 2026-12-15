@@ -45,7 +45,7 @@ describe('locale resources', () => {
     for (const [locale, messages] of Object.entries(locales)) {
       const translated = flattenMessages(messages)
       for (const [key, source] of Object.entries(base)) {
-        expect(placeholders(translated[key]), `${locale}:${key}`).toEqual(placeholders(source))
+        expect(placeholders(translated[key] ?? ''), `${locale}:${key}`).toEqual(placeholders(source))
       }
     }
   })

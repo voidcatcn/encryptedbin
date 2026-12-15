@@ -61,7 +61,7 @@ async function submit(): Promise<void> {
   <Dialog :open="open" @update:open="() => undefined">
     <DialogContent
       :show-close-button="false"
-      class="max-w-md border-border bg-popover p-0 shadow-[0_30px_80px_rgba(61,45,28,0.24)] sm:max-w-md"
+      class="max-w-md bg-popover p-0 shadow-[0_30px_80px_rgba(61,45,28,0.24)] sm:max-w-md"
       @escape-key-down.prevent
     >
       <div class="border-b border-accent/20 bg-accent/[0.055] p-6">
@@ -69,10 +69,9 @@ async function submit(): Promise<void> {
           <div class="grid size-10 place-items-center border border-accent/35 text-accent">
             <ShieldAlert class="size-4" />
           </div>
-          <span class="font-mono text-[9px] uppercase tracking-[0.15em] text-accent">{{ $t('changePassword.action') }}</span>
         </div>
         <DialogHeader class="space-y-1.5 text-left">
-          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.05em]">{{ $t('changePassword.title') }}</DialogTitle>
+          <DialogTitle class="display-serif text-3xl font-semibold tracking-[-0.03em]">{{ $t('changePassword.title') }}</DialogTitle>
           <DialogDescription class="text-xs leading-6 text-muted-foreground">
             {{ $t('changePassword.description') }}
           </DialogDescription>
@@ -81,30 +80,30 @@ async function submit(): Promise<void> {
 
       <form class="space-y-4 p-6" @submit.prevent="submit">
         <div class="space-y-2">
-          <Label for="current-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <Label for="current-password" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
             {{ $t('changePassword.currentPassword') }}
           </Label>
-          <Input id="current-password" v-model="currentPassword" type="password" autocomplete="current-password" class="h-10 bg-background" />
+          <Input id="current-password" v-model="currentPassword" type="password" autocomplete="current-password" class="h-11 bg-background" />
         </div>
         <div class="space-y-2">
-          <Label for="new-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <Label for="new-password" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
             {{ $t('changePassword.newPassword') }}
           </Label>
-          <Input id="new-password" v-model="newPassword" type="password" autocomplete="new-password" class="h-10 bg-background" />
-          <p class="text-[10px] leading-5 text-muted-foreground">{{ $t('changePassword.newPasswordHint') }}</p>
+          <Input id="new-password" v-model="newPassword" type="password" autocomplete="new-password" class="h-11 bg-background" />
+          <p class="text-[11px] leading-5 text-muted-foreground">{{ $t('changePassword.newPasswordHint') }}</p>
         </div>
         <div class="space-y-2">
-          <Label for="confirm-password" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <Label for="confirm-password" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
             {{ $t('changePassword.confirmPassword') }}
           </Label>
-          <Input id="confirm-password" v-model="confirmPassword" type="password" autocomplete="new-password" class="h-10 bg-background" />
+          <Input id="confirm-password" v-model="confirmPassword" type="password" autocomplete="new-password" class="h-11 bg-background" />
         </div>
 
         <div v-if="error" class="border border-destructive/25 bg-destructive/[0.05] p-3 text-xs leading-5 text-destructive">
           {{ error }}
         </div>
 
-        <Button type="submit" class="h-10 w-full bg-accent text-accent-foreground hover:bg-accent/90" :disabled="loading">
+        <Button type="submit" class="h-11 w-full bg-accent text-accent-foreground hover:bg-accent/90" :disabled="loading">
           <LoaderCircle v-if="loading" class="animate-spin" />
           <LockKeyhole v-else />
           {{ $t('changePassword.submit') }}

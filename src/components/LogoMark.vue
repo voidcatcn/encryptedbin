@@ -14,7 +14,7 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
       <span class="absolute -right-1.5 -top-1.5 size-3 rounded-full border-2 border-background bg-accent" />
     </div>
     <span
-      class="font-heading font-semibold tracking-[-0.035em] text-foreground"
+      class="hidden font-heading font-semibold tracking-[-0.035em] text-foreground min-[360px]:inline"
       :class="size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-sm' : 'text-lg'"
     >
       EncryptedBin

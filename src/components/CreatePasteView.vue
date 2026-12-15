@@ -182,7 +182,7 @@ function resetForAnother(): void {
     <div class="relative mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
       <button
         type="button"
-        class="mb-8 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
+        class="mb-8 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
         @click="emit('back')"
       >
         <ArrowLeft class="size-3.5" />
@@ -192,15 +192,14 @@ function resetForAnother(): void {
       <template v-if="!result">
         <div class="mb-9 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <p class="text-[10px] uppercase tracking-[0.2em] text-accent">{{ $t('create.eyebrow') }}</p>
-            <h1 class="display-serif mt-4 text-5xl font-semibold leading-[0.9] tracking-[-0.06em] sm:text-7xl">
+            <h1 class="display-serif mt-4 text-5xl font-semibold leading-[0.94] tracking-[-0.035em] sm:text-7xl">
               {{ $t('create.title') }}
             </h1>
             <p class="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
               {{ $t('create.description') }}
             </p>
           </div>
-          <div class="flex items-center gap-2 border border-border bg-background/70 px-3 py-2 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+          <div class="flex items-center gap-2 border border-border bg-background/70 px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
             <UserRound class="size-3.5 text-accent" />
             {{ user ? $t('create.owner', { name: user.username }) : $t('create.guest') }}
           </div>
@@ -214,7 +213,7 @@ function resetForAnother(): void {
         <div class="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
           <section class="border border-border bg-card">
             <div class="flex items-center justify-between border-b border-border px-4 py-3">
-              <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 <Clipboard class="size-3.5 text-accent" />
                 {{ $t('create.payloadLabel') }}
               </div>
@@ -229,11 +228,11 @@ function resetForAnother(): void {
               class="min-h-[360px] resize-y border-0 bg-transparent p-5 text-[13px] leading-7 shadow-none focus-visible:ring-0 lg:min-h-[460px]"
             />
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-              <span class="inline-flex items-center gap-2 text-[10px] text-muted-foreground">
+              <span class="inline-flex items-center gap-2 text-[11px] text-muted-foreground">
                 <LockKeyhole class="size-3.5 text-accent" />
                 {{ $t('create.localOnly') }}
               </span>
-              <span class="text-[10px] text-muted-foreground">{{ $t('create.ttl', { duration: formatHours(config.pasteTtlHours, locale) }) }}</span>
+              <span class="text-[11px] text-muted-foreground">{{ $t('create.ttl', { duration: formatHours(config.pasteTtlHours, locale) }) }}</span>
             </div>
           </section>
 
@@ -241,7 +240,7 @@ function resetForAnother(): void {
             <section class="border border-border bg-card p-4">
               <div class="mb-4 flex items-center justify-between">
                 <div>
-                  <p class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{{ $t('create.accessLabel') }}</p>
+                  <p class="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{{ $t('create.accessLabel') }}</p>
                   <p class="mt-1 text-sm tracking-[-0.03em]">{{ $t('create.passwordLabel') }}</p>
                 </div>
                 <Unlock v-if="!password" class="size-4 text-muted-foreground" />
@@ -255,7 +254,7 @@ function resetForAnother(): void {
                   autocomplete="new-password"
                   :placeholder="passwordRequired ? $t('create.passwordPlaceholderRequired') : $t('create.passwordPlaceholderOptional')"
                   maxlength="256"
-                  class="h-10 bg-background/80 pr-10"
+                  class="h-11 bg-background/80 pr-10"
                 />
                 <button
                   type="button"
@@ -267,7 +266,7 @@ function resetForAnother(): void {
                 </button>
               </div>
 
-              <p class="mt-3 text-[10px] leading-4 text-muted-foreground">
+              <p class="mt-3 text-[11px] leading-4 text-muted-foreground">
                 <template v-if="config.passwordlessPasteEnabled">
                   {{ $t('create.passwordHelp') }}
                 </template>
@@ -280,16 +279,16 @@ function resetForAnother(): void {
             <section class="border border-border bg-card p-4">
               <div class="mb-4 flex items-center justify-between">
                 <div>
-                  <p class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{{ $t('create.kdfLabel') }}</p>
+                  <p class="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{{ $t('create.kdfLabel') }}</p>
                   <p class="mt-1 text-sm tracking-[-0.03em]">{{ selectedMeta.name }}</p>
                 </div>
-                <Button variant="ghost" size="icon-sm" :aria-label="$t('create.resetParams')" @click="resetParams">
+                <Button variant="ghost" size="icon" :aria-label="$t('create.resetParams')" @click="resetParams">
                   <RefreshCw />
                 </Button>
               </div>
 
               <Select v-model="algorithm">
-                <SelectTrigger class="w-full bg-background/80">
+                <SelectTrigger class="h-10 w-full bg-background/80">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -299,12 +298,12 @@ function resetForAnother(): void {
                 </SelectContent>
               </Select>
 
-              <div class="mt-3 border border-accent/15 bg-accent/[0.035] p-2.5 text-[10px] leading-4 text-muted-foreground">
+              <div class="mt-3 border border-accent/15 bg-accent/[0.035] p-2.5 text-[11px] leading-4 text-muted-foreground">
                 {{ $t(`crypto.notes.${algorithm}`) }}
               </div>
 
               <div class="mt-4 flex items-center justify-between border-t border-border pt-4">
-                <Label for="advanced-crypto" class="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                <Label for="advanced-crypto" class="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                   {{ $t('create.customParams') }}
                 </Label>
                 <Switch id="advanced-crypto" v-model="advanced" size="sm" />
@@ -320,7 +319,7 @@ function resetForAnother(): void {
                 <ShieldCheck class="mt-0.5 size-4 shrink-0 text-accent" />
                 <div>
                   <p class="text-xs">{{ $t('create.envelopeTitle') }}</p>
-                  <p class="mt-1 text-[10px] leading-5 text-muted-foreground">
+                  <p class="mt-1 text-[11px] leading-5 text-muted-foreground">
                     {{ $t('create.envelopeBody') }}
                   </p>
                 </div>
@@ -347,14 +346,13 @@ function resetForAnother(): void {
       <template v-else>
         <div class="mx-auto max-w-4xl">
           <div class="mb-8">
-            <p class="text-[10px] uppercase tracking-[0.2em] text-accent">{{ $t('create.resultEyebrow') }}</p>
-            <h1 class="display-serif mt-4 text-5xl font-semibold leading-[0.9] tracking-[-0.06em] sm:text-7xl">{{ $t('create.resultTitle') }}</h1>
+            <h1 class="display-serif mt-4 text-5xl font-semibold leading-[0.94] tracking-[-0.035em] sm:text-7xl">{{ $t('create.resultTitle') }}</h1>
             <p class="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
               {{ $t('create.resultDescription') }}
             </p>
           </div>
 
-          <div class="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 border border-border bg-card px-4 py-3 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+          <div class="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 border border-border bg-card px-4 py-3 text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
             <span class="inline-flex items-center gap-2 text-accent"><Check class="size-3" /> {{ $t('common.sealed') }}</span>
             <span>{{ result.id }}</span>
             <span>{{ $t('create.resultCiphertext', { size: formatBytes(result.encryptedBytes) }) }}</span>
@@ -368,15 +366,15 @@ function resetForAnother(): void {
                   <div class="grid size-9 place-items-center border border-accent/30 bg-accent/[0.06] text-accent">
                     <LockKeyhole class="size-4" />
                   </div>
-                  <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+                  <span class="border border-border px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     {{ result.passwordEntryUrl ? $t('common.available') : $t('common.notApplicable') }}
                   </span>
                 </div>
                 <h2 class="text-base tracking-[-0.03em]">{{ $t('create.passwordEntryTitle') }}</h2>
-                <p class="mt-2 min-h-14 text-[10px] leading-5 text-muted-foreground">
+                <p class="mt-2 min-h-14 text-[11px] leading-5 text-muted-foreground">
                   {{ $t('create.passwordEntryBody') }}
                 </p>
-                <div class="mt-4 break-all border border-border bg-background p-3 font-mono text-[10px] leading-5 text-muted-foreground">
+                <div class="mt-4 break-all border border-border bg-background p-3 font-mono text-[11px] leading-5 text-muted-foreground">
                   {{ result.passwordEntryUrl ?? $t('create.passwordEntryUnavailable') }}
                 </div>
                 <Button
@@ -398,15 +396,15 @@ function resetForAnother(): void {
                   <div class="grid size-9 place-items-center border border-accent/30 bg-accent/[0.06] text-accent">
                     <Unlock class="size-4" />
                   </div>
-                  <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+                  <span class="border border-border px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     {{ result.directDekUrl ? $t('common.available') : $t('common.disabled') }}
                   </span>
                 </div>
                 <h2 class="text-base tracking-[-0.03em]">{{ $t('create.directDekTitle') }}</h2>
-                <p class="mt-2 min-h-14 text-[10px] leading-5 text-muted-foreground">
+                <p class="mt-2 min-h-14 text-[11px] leading-5 text-muted-foreground">
                   {{ $t('create.directDekBody') }}
                 </p>
-                <div class="mt-4 break-all border border-border bg-background p-3 font-mono text-[10px] leading-5 text-muted-foreground">
+                <div class="mt-4 break-all border border-border bg-background p-3 font-mono text-[11px] leading-5 text-muted-foreground">
                   {{ result.directDekUrl ?? $t('create.directDekUnavailable') }}
                 </div>
                 <Button
@@ -428,15 +426,15 @@ function resetForAnother(): void {
                   <div class="grid size-9 place-items-center border border-accent/30 bg-accent/[0.06] text-accent">
                     <KeyRound class="size-4" />
                   </div>
-                  <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+                  <span class="border border-border px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     {{ result.directPasswordUrl ? $t('common.available') : $t('common.notCreated') }}
                   </span>
                 </div>
                 <h2 class="text-base tracking-[-0.03em]">{{ $t('create.directPasswordTitle') }}</h2>
-                <p class="mt-2 min-h-14 text-[10px] leading-5 text-muted-foreground">
+                <p class="mt-2 min-h-14 text-[11px] leading-5 text-muted-foreground">
                   {{ $t('create.directPasswordBody') }}
                 </p>
-                <div class="mt-4 break-all border border-border bg-background p-3 font-mono text-[10px] leading-5 text-muted-foreground">
+                <div class="mt-4 break-all border border-border bg-background p-3 font-mono text-[11px] leading-5 text-muted-foreground">
                   {{ result.directPasswordUrl ?? $t('create.directPasswordUnavailable') }}
                 </div>
                 <Button
@@ -471,7 +469,7 @@ function resetForAnother(): void {
             </Button>
           </div>
 
-          <details class="mt-8 border border-border bg-background/70 p-4 text-[10px] text-muted-foreground">
+          <details class="mt-8 border border-border bg-background/70 p-4 text-[11px] text-muted-foreground">
             <summary class="cursor-pointer uppercase tracking-[0.12em]">{{ $t('create.deleteTitle') }}</summary>
             <p class="mt-3 leading-5">{{ $t('create.deleteBody') }}</p>
             <div class="mt-3 flex items-center gap-2">

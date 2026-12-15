@@ -45,8 +45,8 @@ const emit = defineEmits<{
 
 <template>
   <header class="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
-    <div class="mx-auto flex h-16 max-w-[1440px] items-center gap-8 px-4 sm:px-6 lg:px-10">
-      <button type="button" class="shrink-0" :aria-label="$t('common.backHome')" @click="emit('home')">
+    <div class="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:gap-8 sm:px-6 lg:px-10">
+      <button type="button" class="flex min-h-11 shrink-0 items-center py-1" :aria-label="$t('common.backHome')" @click="emit('home')">
         <LogoMark />
       </button>
 
@@ -77,12 +77,13 @@ const emit = defineEmits<{
       <div class="ml-auto flex items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="icon" :aria-label="$t('common.language')">
+            <Button variant="ghost" size="icon" class="size-11 sm:h-9 sm:w-auto sm:px-3" :aria-label="$t('common.language')">
               <Languages />
+              <span class="hidden sm:inline">{{ $t('common.language') }}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-44 rounded-none border-border bg-popover">
-            <DropdownMenuLabel class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <DropdownMenuLabel class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
               {{ $t('common.language') }}
             </DropdownMenuLabel>
             <DropdownMenuItem
@@ -100,9 +101,9 @@ const emit = defineEmits<{
 
         <DropdownMenu v-if="user">
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" class="gap-2 border-border bg-card/50">
+            <Button variant="outline" class="h-11 gap-2 border-border bg-card/50 sm:h-9" :aria-label="user.username">
               <UserRound />
-              <span class="max-w-28 truncate">{{ user.username }}</span>
+              <span class="hidden max-w-28 truncate sm:inline">{{ user.username }}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56 rounded-none border-border bg-popover">
@@ -124,13 +125,22 @@ const emit = defineEmits<{
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button v-else variant="ghost" class="text-xs" @click="emit('login')">
+        <Button
+          v-else
+          variant="ghost"
+          size="icon"
+          class="size-11 sm:h-9 sm:w-auto sm:px-3"
+          :aria-label="$t('common.login')"
+          @click="emit('login')"
+        >
           <LogIn />
-          {{ $t('common.login') }}
+          <span class="hidden sm:inline">{{ $t('common.login') }}</span>
         </Button>
 
         <Button
-          class="bg-accent px-2.5 text-accent-foreground hover:bg-accent/90 sm:px-3"
+          size="icon"
+          class="size-11 bg-accent text-accent-foreground hover:bg-accent/90 sm:h-9 sm:w-auto sm:px-3"
+          :aria-label="$t('common.create')"
           @click="emit('create')"
         >
           <Plus />

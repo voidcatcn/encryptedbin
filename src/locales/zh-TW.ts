@@ -4,6 +4,7 @@ export default {
     "description": "EncryptedBin 是一個零知識加密剪貼簿。正文在瀏覽器中完成加密，伺服器只儲存無法閱讀的密文。"
   },
   "common": {
+    "close": "關閉",
     "appName": "EncryptedBin",
     "skipToContent": "跳到主要內容",
     "never": "永不過期",

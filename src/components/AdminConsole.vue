@@ -121,7 +121,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
         <div>
           <button
             type="button"
-            class="mb-5 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground"
+            class="mb-5 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground"
             @click="emit('back')"
           >
             <ArrowLeft class="size-3.5" />
@@ -132,21 +132,20 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <LayoutDashboard class="size-4" />
             </div>
             <div>
-              <p class="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{{ $t('admin.eyebrow') }}</p>
-              <h1 class="display-serif mt-1 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">{{ $t('admin.title') }}</h1>
+              <h1 class="display-serif mt-1 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">{{ $t('admin.title') }}</h1>
             </div>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+          <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
             <span class="size-1.5 rounded-full bg-accent" />
             {{ $t('admin.workerD1') }}
           </span>
-          <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+          <span class="inline-flex h-8 items-center gap-2 border border-border px-2.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
             {{ user.username }}
           </span>
-          <Button v-if="settingsDraft" class="h-8 bg-accent text-accent-foreground hover:bg-accent/90" :disabled="saving" @click="save">
+          <Button v-if="settingsDraft" class="h-9 bg-accent text-accent-foreground hover:bg-accent/90" :disabled="saving" @click="save">
             <LoaderCircle v-if="saving" class="animate-spin" />
             <ShieldCheck v-else-if="saved" />
             <Save v-else />
@@ -159,7 +158,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
     <div v-if="!isAdmin" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
       <div class="border border-destructive/25 bg-destructive/[0.04] p-8 text-center">
         <ShieldAlert class="mx-auto size-8 text-destructive" />
-        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">{{ $t('admin.adminRequiredTitle') }}</h2>
+        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.03em]">{{ $t('admin.adminRequiredTitle') }}</h2>
         <p class="mt-3 text-xs text-muted-foreground">{{ $t('admin.adminRequiredBody') }}</p>
         <Button class="mt-6 bg-accent text-accent-foreground hover:bg-accent/90" @click="emit('back')">{{ $t('common.returnHome') }}</Button>
       </div>
@@ -168,7 +167,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
     <div v-else-if="isLocked" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
       <div class="border border-accent/25 bg-accent/[0.04] p-8 text-center">
         <LockKeyhole class="mx-auto size-8 text-accent" />
-        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.05em]">{{ $t('admin.lockedTitle') }}</h2>
+        <h2 class="display-serif mt-4 text-4xl font-semibold tracking-[-0.03em]">{{ $t('admin.lockedTitle') }}</h2>
         <p class="mt-3 text-xs text-muted-foreground">{{ $t('admin.lockedBody') }}</p>
       </div>
     </div>
@@ -177,7 +176,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
       <div v-if="loading" class="grid min-h-[460px] place-items-center border border-border bg-card">
         <div class="text-center">
           <LoaderCircle class="mx-auto size-6 animate-spin text-accent" />
-          <p class="mt-4 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('admin.loading') }}</p>
+          <p class="mt-4 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{{ $t('admin.loading') }}</p>
         </div>
       </div>
 
@@ -189,31 +188,31 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
         <div class="mb-5 grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.users') }}</span>
+              <span class="text-[10px] uppercase tracking-[0.16em]">{{ $t('admin.users') }}</span>
               <Users class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.users, locale) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.03em]">{{ formatNumber(overview.users, locale) }}</p>
           </div>
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.activePastes') }}</span>
+              <span class="text-[10px] uppercase tracking-[0.16em]">{{ $t('admin.activePastes') }}</span>
               <FileLock2 class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.activePastes, locale) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.03em]">{{ formatNumber(overview.activePastes, locale) }}</p>
           </div>
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.ciphertext') }}</span>
+              <span class="text-[10px] uppercase tracking-[0.16em]">{{ $t('admin.ciphertext') }}</span>
               <Database class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatBytes(overview.encryptedBytes) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.03em]">{{ formatBytes(overview.encryptedBytes) }}</p>
           </div>
           <div class="bg-card p-4">
             <div class="flex items-center justify-between text-muted-foreground">
-              <span class="text-[9px] uppercase tracking-[0.16em]">{{ $t('admin.expiringSoon') }}</span>
+              <span class="text-[10px] uppercase tracking-[0.16em]">{{ $t('admin.expiringSoon') }}</span>
               <Clock3 class="size-3.5" />
             </div>
-            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.05em]">{{ formatNumber(overview.expiringSoon, locale) }}</p>
+            <p class="display-serif mt-3 text-3xl font-semibold tracking-[-0.03em]">{{ formatNumber(overview.expiringSoon, locale) }}</p>
           </div>
         </div>
 
@@ -244,32 +243,32 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
           <TabsContent value="overview" class="mt-0">
             <div class="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
               <section class="border border-border bg-card p-5 sm:p-6">
-                <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   <Server class="size-3.5 text-accent" />
                   {{ $t('admin.deploymentPosture') }}
                 </div>
-                <h2 class="display-serif mt-5 text-3xl font-semibold tracking-[-0.05em]">{{ $t('admin.postureTitle') }}</h2>
+                <h2 class="display-serif mt-5 text-3xl font-semibold tracking-[-0.03em]">{{ $t('admin.postureTitle') }}</h2>
                 <p class="mt-3 max-w-xl text-xs leading-6 text-muted-foreground">
                   {{ $t('admin.postureBody') }}
                 </p>
                 <div class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-3">
                   <div class="bg-card p-3">
-                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.pasteTtl') }}</p>
+                    <p class="text-[10px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.pasteTtl') }}</p>
                     <p class="mt-2 text-sm">{{ formatHours(settingsDraft.pasteTtlHours, locale) }}</p>
                   </div>
                   <div class="bg-card p-3">
-                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.payloadMax') }}</p>
+                    <p class="text-[10px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.payloadMax') }}</p>
                     <p class="mt-2 text-sm">{{ formatBytes(settingsDraft.maxPasteBytes) }}</p>
                   </div>
                   <div class="bg-card p-3">
-                    <p class="text-[9px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.defaultKdf') }}</p>
+                    <p class="text-[10px] uppercase tracking-[0.13em] text-muted-foreground">{{ $t('admin.defaultKdf') }}</p>
                     <p class="mt-2 text-sm">{{ ALGORITHM_META[settingsDraft.defaultAlgorithm].name }}</p>
                   </div>
                 </div>
               </section>
 
               <section class="border border-border bg-card p-5 sm:p-6">
-                <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   <Settings2 class="size-3.5 text-accent" />
                   {{ $t('admin.accountIdentity') }}
                 </div>
@@ -301,7 +300,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="flex items-start justify-between gap-4">
                   <div>
                     <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.registrationTitle') }}</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.registrationBody') }}</p>
+                    <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.registrationBody') }}</p>
                   </div>
                   <Switch v-model="settingsDraft.registrationEnabled" />
                 </div>
@@ -310,7 +309,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="flex items-start justify-between gap-4">
                   <div>
                     <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.guestTitle') }}</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.guestBody') }}</p>
+                    <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.guestBody') }}</p>
                   </div>
                   <Switch v-model="settingsDraft.guestPasteEnabled" />
                 </div>
@@ -319,7 +318,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="flex items-start justify-between gap-4">
                   <div>
                     <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.dekTitle') }}</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.dekBody') }}</p>
+                    <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.dekBody') }}</p>
                   </div>
                   <Switch v-model="settingsDraft.passwordlessPasteEnabled" />
                 </div>
@@ -328,7 +327,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="flex items-start justify-between gap-4">
                   <div>
                     <h2 class="text-base font-semibold tracking-[-0.025em]">{{ $t('admin.zeroKnowledgeTitle') }}</h2>
-                    <p class="mt-2 max-w-sm text-[10px] leading-5 text-muted-foreground">{{ $t('admin.zeroKnowledgeBody') }}</p>
+                    <p class="mt-2 max-w-sm text-[11px] leading-5 text-muted-foreground">{{ $t('admin.zeroKnowledgeBody') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -337,17 +336,17 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
 
             <section class="mt-5 grid gap-5 border border-border bg-card p-5 sm:grid-cols-2">
               <div class="space-y-2">
-                <Label for="max-paste" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <Label for="max-paste" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   {{ $t('admin.maxPaste') }}
                 </Label>
                 <Input id="max-paste" v-model.number="maxPasteKiB" type="number" min="16" max="2048" />
               </div>
               <div class="space-y-2">
-                <Label for="ttl" class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <Label for="ttl" class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   {{ $t('admin.ttl') }}
                 </Label>
                 <Input id="ttl" v-model.number="settingsDraft.pasteTtlHours" type="number" min="0" max="8760" />
-                <p class="text-[10px] leading-4 text-muted-foreground">{{ $t('admin.ttlHint') }}</p>
+                <p class="text-[11px] leading-4 text-muted-foreground">{{ $t('admin.ttlHint') }}</p>
               </div>
             </section>
           </TabsContent>
@@ -357,7 +356,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="grid gap-5 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
                 <div>
                   <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">{{ $t('admin.defaultAlgorithm') }}</h2>
-                  <p class="mt-2 text-[10px] leading-5 text-muted-foreground">{{ $t('admin.defaultAlgorithmBody') }}</p>
+                  <p class="mt-2 text-[11px] leading-5 text-muted-foreground">{{ $t('admin.defaultAlgorithmBody') }}</p>
                 </div>
                 <Select v-model="settingsDraft.defaultAlgorithm">
                   <SelectTrigger class="w-full bg-background/70">
@@ -377,7 +376,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">Argon2id</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
+                    <p class="mt-1 text-[10px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -393,7 +392,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">scrypt</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
+                    <p class="mt-1 text-[10px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -409,7 +408,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
                 <div class="mb-4 flex items-center justify-between">
                   <div>
                     <h3 class="text-sm">AES-256 / PBKDF2</h3>
-                    <p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
+                    <p class="mt-1 text-[10px] uppercase tracking-[0.12em] text-accent">{{ $t('admin.owaspBaseline') }}</p>
                   </div>
                   <LockKeyhole class="size-4 text-accent" />
                 </div>
@@ -422,7 +421,7 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               </section>
             </div>
 
-            <div class="mt-5 border border-border bg-background/70 p-4 text-[10px] leading-5 text-muted-foreground">
+            <div class="mt-5 border border-border bg-background/70 p-4 text-[11px] leading-5 text-muted-foreground">
               {{ $t('admin.owaspNote') }}
             </div>
           </TabsContent>
@@ -432,11 +431,11 @@ function updateParams(algorithm: EncryptionAlgorithm, value: CryptoParams): void
               <div class="flex items-start justify-between gap-4 border-b border-border p-5">
                 <div>
                   <h2 class="display-serif text-3xl font-semibold tracking-[-0.04em]">{{ $t('admin.accountsTitle') }}</h2>
-                  <p class="mt-2 text-[10px] leading-5 text-muted-foreground">
+                  <p class="mt-2 text-[11px] leading-5 text-muted-foreground">
                     {{ $t('admin.accountsBody') }}
                   </p>
                 </div>
-                <span class="border border-border px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground">{{ $t('common.readOnly') }}</span>
+                <span class="border border-border px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">{{ $t('common.readOnly') }}</span>
               </div>
 
               <Table>

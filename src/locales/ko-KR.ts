@@ -4,6 +4,7 @@ export default {
     description: 'EncryptedBin은 제로 지식 암호화 클립보드입니다. 본문은 브라우저에서 암호화되며 서버에는 읽을 수 없는 암호문만 저장됩니다.',
   },
   common: {
+    close: '닫기',
     appName: 'EncryptedBin',
     skipToContent: '본문으로 건너뛰기',
     never: '만료 없음',

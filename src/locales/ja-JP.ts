@@ -4,6 +4,7 @@ export default {
     description: 'EncryptedBin はゼロ知識の暗号化クリップボードです。本文はブラウザで暗号化され、サーバーには読めない暗号文だけが保存されます。',
   },
   common: {
+    close: '閉じる',
     appName: 'EncryptedBin',
     skipToContent: '本文へスキップ',
     never: '無期限',
