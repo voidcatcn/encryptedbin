@@ -1,90 +1,92 @@
 # EncryptedBin
 
-一个零知识加密剪贴板。正文在浏览器里使用 **AES-256-GCM** 加密，Cloudflare Worker 只保存密文、加密参数和账号数据，无法解密剪贴板内容。
+English | [简体中文](README.zh-CN.md)
 
-前端：Vue 3 + TypeScript + shadcn/vue（preset `a1kzyc4`），Fraunces / Manrope / JetBrains Mono  
-后端：Cloudflare Workers Static Assets + D1
+A zero-knowledge encrypted clipboard. Content is encrypted in the browser with **AES-256-GCM**. The Cloudflare Worker stores only ciphertext, encryption metadata, and account data, so it cannot decrypt clipboard content.
 
-## 功能
+Frontend: Vue 3 + TypeScript + shadcn/vue (preset `a1kzyc4`), Fraunces / Manrope / JetBrains Mono  
+Backend: Cloudflare Workers Static Assets + D1
 
-- 完全静态优先：页面、字体与资源由 Cloudflare 静态资源直接返回，只有 `/api/*` 请求触发 Worker。
-- 信封加密：随机 256-bit DEK 加密正文；密码只用于包装 DEK。
-- 三种密码派生方案：
-  - Argon2id：OWASP 推荐 `19 MiB / t=2 / p=1`
-  - scrypt：OWASP 推荐 `N=2^17 / r=8 / p=1`
-  - AES-256-GCM + PBKDF2-SHA-256：OWASP 推荐 `600,000` 次迭代
-- 支持密码剪贴板：URL 不含密码时，打开后必须输入剪贴板密码；直接分享支持 DEK fragment 和查询参数密码两种入口。
-- DEK 直接分享：随机密钥位于 URL fragment（`#k=...`），不会发送给服务器，也不会在链接中显示密码。
-- 密码直接分享：密码位于查询参数，持有链接即可打开；客户端解密后立即从地址栏移除密码。
-- 开放注册、游客创建、DEK 直接分享均可由管理员开关，新部署默认关闭注册与游客创建。
-- TTL 可设置为 `0`，表示永不过期。
-- 多语言：简体中文、繁體中文、English、日本語、한국어、Español、Français。自动检测浏览器语言，可在导航栏切换并持久化选择；API 错误使用稳定错误码按当前语言显示。
-- 管理员控制台：访问策略、默认加密参数、过期时间、容量上限、只读账号目录。
-- 首次部署自动创建管理员：
-  - 用户名：`admin`
-  - 初始密码：`rPHLX*71`
-  - 首次登录强制更改密码，更改前管理员 API 保持锁定。
-- 账号密码使用 Argon2id 单向哈希；账号 ID 与用户名不可变。
+## Features
 
-## 链接格式
+- Static-first delivery: pages, fonts, and assets are served directly by Cloudflare static assets. Only `/api/*` requests invoke the Worker.
+- Envelope encryption: a random 256-bit DEK encrypts the content. Passwords only wrap that DEK.
+- Three password derivation options:
+  - Argon2id: OWASP recommendation `19 MiB / t=2 / p=1`
+  - scrypt: OWASP recommendation `N=2^17 / r=8 / p=1`
+  - AES-256-GCM + PBKDF2-SHA-256: OWASP recommendation `600,000` iterations
+- Password-protected clips: a URL without a password asks the recipient for the clipboard password. Direct sharing supports both a DEK fragment and a query-parameter password.
+- DEK direct share: the random key lives in the URL fragment (`#k=...`), is never sent to the server, and never appears as a password in the link.
+- Password direct share: the password lives in the query string, so anyone holding the link can open it. The client removes the password from the address bar immediately after decryption.
+- Public registration, guest creation, and DEK direct sharing can all be toggled by an administrator. New deployments start with registration and guest creation disabled.
+- TTL accepts `0` for clips that never expire.
+- Seven languages: 简体中文, 繁體中文, English, 日本語, 한국어, Español, and Français. Browser language is detected automatically, the selected language is persisted, and API errors are localized through stable error codes.
+- Administrator console: access policy, default crypto parameters, expiry, payload limits, and a read-only account directory.
+- First deployment creates an administrator automatically:
+  - Username: `admin`
+  - Initial password: `rPHLX*71`
+  - The first login must change the password. Administrator APIs stay locked until it is changed.
+- Account passwords use one-way Argon2id hashes. Account IDs and usernames are immutable.
 
-无密码链接（URL 不含密码，打开后输入密码）：
+## Share Link Formats
+
+Passwordless URL link (no password in the URL; prompts when opened):
 
 ```text
 https://example.com/?id=<paste-id>
 ```
 
-- 适用于设置了剪贴板密码的内容。
-- 页面会要求输入密码，并在浏览器内派生 KEK、解包 DEK。
-- Worker API 从不接收剪贴板密码。
+- Used for clips protected by a clipboard password.
+- The page asks for the password, derives the KEK in the browser, and unwraps the DEK.
+- The Worker API never receives the clipboard password.
 
-直接分享 · DEK（打开即解密，不显示密码）：
+Direct share · DEK (decrypts immediately; does not reveal the password):
 
 ```text
 https://example.com/?id=<paste-id>#k=<random-dek>
 ```
 
-- 随机 DEK 位于 fragment，不会随 HTTP 请求发送给服务器。
-- 链接持有者无需输入密码即可解密，请视为访问凭证。
+- The random DEK stays in the fragment and is never sent to the server in an HTTP request.
+- Anyone holding the link can decrypt without entering a password. Treat the link as an access credential.
 
-直接分享 · 密码（打开即解密，密码可见）：
+Direct share · password (decrypts immediately; exposes the password):
 
 ```text
 https://example.com/?id=<paste-id>&password=<paste-password>
 ```
 
-- 密码位于查询参数，持有链接的人可以直接看到。
-- 客户端解密后会立即从地址栏移除密码。
-- 初始静态导航可能让 CDN/访问日志看到查询参数，请避免通过不安全渠道分享。
+- The password is in the query string and is visible to anyone holding the link.
+- The client removes it from the address bar immediately after decryption.
+- The initial static navigation can expose query parameters to CDN or access logs. Avoid sharing this link through untrusted channels.
 
-## 本地开发
+## Local Development
 
-要求 Node.js `^20.19.0 || >=22.12.0`。
+Requires Node.js `^20.19.0 || >=22.12.0`.
 
 ```bash
 npm install
 npm run dev:full
 ```
 
-- 前端：`http://127.0.0.1:5173`
-- Worker：`http://127.0.0.1:8787`
-- Vite 会把 `/api` 代理到本地 Worker。
-- 本地 D1 状态位于 `.wrangler/state`。
+- Frontend: `http://127.0.0.1:5173`
+- Worker: `http://127.0.0.1:8787`
+- Vite proxies `/api` to the local Worker.
+- Local D1 state is stored under `.wrangler/state`.
 
-也可以分别运行：
+You can also run the services separately:
 
 ```bash
 npm run dev:api
 npm run dev
 ```
 
-## 方式一：Cloudflare Dashboard / Workers Builds
+## Option 1: Cloudflare Dashboard / Workers Builds
 
-适合希望由 Cloudflare 在每次推送后自动构建和部署的场景。
+Use this path when Cloudflare should build and deploy the Worker after every push.
 
-### 1. 创建 D1 数据库
+### 1. Create a D1 database
 
-在 Cloudflare Dashboard 进入：
+In the Cloudflare dashboard, open:
 
 ```text
 Storage & Databases
@@ -92,29 +94,29 @@ Storage & Databases
 → Create database
 ```
 
-创建：
+Create:
 
 ```text
 Database name: encryptedbin-db
 ```
 
-复制该数据库的 **Database ID**。
+Copy the **Database ID**.
 
-### 2. 连接 Git 仓库
+### 2. Connect a Git repository
 
-进入 Workers & Pages，创建 Worker 并连接 GitHub/GitLab 仓库。
+Open Workers & Pages, create a Worker, and connect a GitHub or GitLab repository.
 
-Worker 名称必须是：
+The Worker name must be:
 
 ```text
 encryptedbin
 ```
 
-该名称需要与 `wrangler.jsonc` 中的 `name` 一致。
+It must match the `name` in `wrangler.jsonc`.
 
-### 3. 配置 Workers Builds
+### 3. Configure Workers Builds
 
-在构建配置中填写：
+Set these build settings:
 
 ```text
 Production branch: main
@@ -123,121 +125,118 @@ Build command: npm ci && npm run dashboard:prepare && npm run build
 Deploy command: npx wrangler deploy
 ```
 
-在 **Build variables and secrets** 中添加：
+Add this build variable under **Build variables and secrets**:
 
 ```text
-D1_DATABASE_ID=<Dashboard 中复制的 Database ID>
+D1_DATABASE_ID=<Database ID copied from the dashboard>
 ```
 
-可选：
+Optional:
 
 ```text
 D1_DATABASE_NAME=encryptedbin-db
 ```
 
-生产环境和 Preview 环境都建议配置这些变量。
+Configure these variables for both Production and Preview environments.
 
-`dashboard:prepare` 会在构建容器中把 `D1_DATABASE_ID` 写入临时 Wrangler 配置，部署时自动创建 D1 Binding，不需要手动提交真实 ID。
+`dashboard:prepare` writes `D1_DATABASE_ID` into the temporary Wrangler configuration inside the build container. The deploy step creates the D1 binding automatically, so the real database ID does not need to be committed to the repository.
 
-### 4. 设置运行时管理员 Secret
+### 4. Set the runtime administrator Secret
 
-首次部署完成后，在 Worker 的：
+After the first deployment, open the Worker's:
 
 ```text
 Settings → Variables and Secrets
 ```
 
-添加运行时 Secret：
+Add a runtime Secret:
 
 ```text
-BOOTSTRAP_ADMIN_PASSWORD=<强密码>
+BOOTSTRAP_ADMIN_PASSWORD=<strong-password>
 ```
 
-建议在首次访问站点前完成，以避免使用默认初始密码。若不设置，仍使用默认密码 `rPHLX*71`，首次登录后强制修改。
+Set it before the first visit to avoid starting with the default password. If it is omitted, the default password `rPHLX*71` is still used and must be changed on first login.
 
-### 5. 打开站点
+### 5. Open the site
 
-Worker 首次收到 `/api/config` 请求时会自动建表并创建管理员。
+On its first `/api/config` request, the Worker creates the tables and administrator automatically.
 
-> 如果数据库已经初始化过，之后修改 `BOOTSTRAP_ADMIN_PASSWORD` 不会重置管理员密码。
+> If the database has already been initialized, changing `BOOTSTRAP_ADMIN_PASSWORD` later does not reset the administrator password.
 
 ---
 
-## 方式二：本地 CLI 一键部署
+## Option 2: Local CLI One-Command Deploy
 
-
-
-### 1. 安装依赖
+### 1. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 2. 登录 Cloudflare（只需一次）
+### 2. Log in to Cloudflare once
 
 ```bash
 npx wrangler login
 ```
 
-CI 环境可直接设置：
+For CI, set `CLOUDFLARE_API_TOKEN` instead:
 
 ```bash
 CLOUDFLARE_API_TOKEN=your_token
 ```
 
-### 3. 部署
+### 3. Deploy
 
 ```bash
 npm run deploy
 ```
 
-脚本会自动完成：
+The script automatically:
 
-1. 查找名为 `encryptedbin-db` 的 D1 数据库
-2. 不存在时自动创建
-3. 将真实的 `database_id` 写回 `wrangler.jsonc`
-4. 构建前端与静态资源
-5. 上传 Worker 和静态资源
-6. 如果设置了 `BOOTSTRAP_ADMIN_PASSWORD`，自动写入 Worker Secret
-7. 访问部署地址的 `/api/config`，触发首次数据库初始化
+1. Finds the `encryptedbin-db` D1 database
+2. Creates it if it does not exist
+3. Writes the real `database_id` back to `wrangler.jsonc`
+4. Builds the frontend and static assets
+5. Uploads the Worker and static assets
+6. Writes `BOOTSTRAP_ADMIN_PASSWORD` as a Worker Secret when set
+7. Requests `/api/config` at the deployed URL to trigger first-run database initialization
 
-### 可选：覆盖初始管理员密码
+### Optional: override the initial administrator password
 
-macOS / Linux：
+macOS / Linux:
 
 ```bash
 BOOTSTRAP_ADMIN_PASSWORD='Use-A-Strong-Password-2026!' npm run deploy
 ```
 
-Windows PowerShell：
+Windows PowerShell:
 
 ```powershell
 $env:BOOTSTRAP_ADMIN_PASSWORD = 'Use-A-Strong-Password-2026!'
 npm run deploy
 ```
 
-未设置时使用默认密码 `rPHLX*71`，首次登录会强制修改。
+Without this variable, the default password `rPHLX*71` is used and must be changed on first login.
 
-### 部署前检查
+### Pre-deployment check
 
 ```bash
 npm run deploy:check
 ```
 
-该命令只构建并执行 Wrangler dry-run，不会创建 D1 或上传。
+This command only builds and runs a Wrangler dry-run. It does not create D1 resources or upload anything.
 
-### 高级用法
+### Advanced usage
 
-如果 `wrangler.jsonc` 已经有正确的 `database_id`，也可以直接运行：
+If `wrangler.jsonc` already contains the correct `database_id`, run:
 
 ```bash
 npm run deploy:raw
 ```
 
-D1 表结构和默认设置会在首次请求时自动创建，无需手动执行迁移。
+D1 tables and default settings are created automatically on the first request. No manual migration is required.
 
-```
-## 验证
+## Validation
 
 ```bash
 npm test
@@ -245,34 +244,36 @@ npm run check
 npm run deploy:check
 ```
 
-- `npm test`：Argon2id、scrypt、PBKDF2 三种信封加密的往返与错误密码测试。
-- `npm run check`：Vue/TypeScript 构建检查 + Worker 类型检查 + 生产构建。
-- `npm run deploy:check`：完整构建并执行一键部署脚本的 Wrangler dry-run。
+- `npm test`: round-trip and wrong-password coverage for Argon2id, scrypt, and PBKDF2 envelope encryption.
+- `npm run check`: Vue and TypeScript build checks, Worker type checking, and a production build.
+- `npm run deploy:check`: full build followed by a Wrangler dry-run of the one-command deploy script.
 
-## 安全模型
+## Security Model
 
-- 明文、剪贴板密码、DEK 不进入 Worker 请求体。
-- 数据库只保存 AES-GCM 密文、IV、KDF 参数、包装后的 DEK 和不可逆账号哈希。
-- 密码错误由 AES-GCM 认证失败暴露，解密失败不会泄露明文。
-- 会话使用 HttpOnly、SameSite=Strict Cookie；数据库只保存会话令牌的 SHA-256 哈希。
-- 过期剪贴板采用访问时惰性删除，避免额外 Cron 调用消耗额度；TTL 为 `0` 时永久保留。
-- 剪贴板密码不是账号密码；账号 Password Hash 与剪贴板解密密钥完全分离。
+- Plaintext, clipboard passwords, and DEKs never enter Worker request bodies.
+- The database stores only AES-GCM ciphertext, IVs, KDF parameters, wrapped DEKs, and irreversible account hashes.
+- A wrong password is rejected by AES-GCM authentication; failed decryption never reveals plaintext.
+- Sessions use HttpOnly, SameSite=Strict cookies. The database stores only SHA-256 hashes of session tokens.
+- Expired clips are deleted lazily when accessed, avoiding extra Cron invocations. A TTL of `0` keeps clips indefinitely.
+- Clipboard passwords are separate from account passwords. Account password hashes never derive clipboard decryption keys.
 
-## 目录
+For the full security model, audit results, and residual risks, see [SECURITY.md](SECURITY.md).
+
+## Directory
 
 ```text
-shared/               前后端共享的类型、OWASP 参数与校验
-src/                  Vue 前端
-  lib/crypto.ts       浏览器端信封加密
-  lib/api.ts          Worker API 客户端
-  components/         页面与 shadcn/vue UI
-worker/                Cloudflare Worker
-  api.ts              API 路由
-  db.ts               D1、Argon2id 账号哈希、会话
-  schema.ts           自动建表与初始化
-  migrations/         D1 migration
-public/_headers       静态安全响应头
-wrangler.jsonc        Workers Static Assets + D1 绑定
+shared/               Shared types, OWASP parameters, and validation
+src/                  Vue frontend
+  lib/crypto.ts       Browser-side envelope encryption
+  lib/api.ts          Worker API client
+  components/         Pages and shadcn/vue UI
+worker/               Cloudflare Worker
+  api.ts              API routes
+  db.ts               D1, Argon2id account hashing, and sessions
+  schema.ts           Automatic schema creation and initialization
+  migrations/         D1 migrations
+public/_headers       Static security response headers
+wrangler.jsonc        Workers Static Assets + D1 bindings
 ```
 
 ## License
