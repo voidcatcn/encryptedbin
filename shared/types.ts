@@ -55,12 +55,32 @@ export interface StoredPaste {
   expiresAt: number
 }
 
-export interface CreatePasteRequest {
+export interface EncryptedPastePayload {
   ciphertext: string
   contentIv: string
   hasPassword: boolean
   passwordEnvelope: PasswordEnvelope | null
+}
+
+export interface CreatePasteRequest extends EncryptedPastePayload {
   turnstileToken?: string
+}
+
+export interface PowSolution {
+  challengeId: string
+  nonce: string
+}
+
+export interface CreateApiPasteRequest extends EncryptedPastePayload {
+  pow: PowSolution
+}
+
+export interface PowChallengeResponse {
+  challengeId: string
+  challenge: string
+  algorithm: 'sha256'
+  difficultyBits: number
+  expiresAt: number
 }
 
 export interface CreatePasteResponse {

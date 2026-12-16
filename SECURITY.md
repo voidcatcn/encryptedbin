@@ -11,6 +11,7 @@ EncryptedBin 使用浏览器端信封加密：
 - 无密码链接不把密码放入 URL，打开后由用户输入
 - 直接分享链接持有即访问
 - 创建剪贴板默认要求 Cloudflare Turnstile 人机验证；凭据由管理员在控制台填写，验证由 Worker 服务端完成
+- 版本化 HTTP API `/api/v1` 的创建操作使用单次 SHA-256 工作量证明，仍只接收客户端本地加密后的信封
 
 ## 已实施防护
 
@@ -19,6 +20,9 @@ EncryptedBin 使用浏览器端信封加密：
 - Turnstile 采用失败关闭：开启但未在控制台填写 Site Key 或 Secret Key、token 缺失或无效、验证服务不可用时均拒绝创建
 - Turnstile Site Key 与 Secret Key 保存在 D1 中；Secret Key 仅用于 Worker 服务端 `siteverify`，管理 API 永不回显
 - Turnstile 脚本仅在创建页按需加载；CSP 仅放行 `https://challenges.cloudflare.com` 所需的脚本、连接与 iframe 来源
+- `/api/v1/pastes` 要求单次 SHA-256 PoW：前 18 位为 0、5 分钟过期、通过后原子删除；获取挑战与创建均有限流
+- `pow_challenges` 仅保存随机挑战、难度和过期时间；PoW 校验在 D1 中原子消费挑战，重复提交与错误 nonce 均无法创建剪贴板
+- `/api/v1` 与网页端共用加密信封校验，Worker 不接收明文、剪贴板密码或 DEK
 - 登录密码在进入昂贵 KDF 前限制最大长度
 - 状态变更请求校验 `Origin` 和 `Sec-Fetch-Site`
 - JSON API 强制校验 `Content-Type`
@@ -54,8 +58,24 @@ Turnstile 凭据保存在 D1 中，不需要配置 Worker 环境变量，也不�
 - 启用 Turnstile 时，访客浏览器会连接 Cloudflare 验证服务并可能上传网络与浏览器环境信号；这不会改变剪贴板的零知识存储模型
 - 关闭 Turnstile 后，创建接口仅剩应用层限流，无法完全阻止分布式自动化请求
 - Turnstile Secret Key 存储在 D1 中供 Worker 读取；若数据库数据泄露，应在 Cloudflare Turnstile 控制台轮换密钥，再在管理员控制台更新
+- PoW 不是身份认证，拥有大量算力的攻击者仍可批量求解；它用于提高 API 自动化滥用成本，并与限流配合
 - 项目不提供 MFA、密码找回或邮箱验证
 - Worker 只负责密文与账号鉴权，不提供密钥恢复
+
+## 2026-12-16 本地安全回归
+
+已在本地授权环境验证：
+
+- `POST /api/v1/pow/challenge` 返回 18 位难度的单次 SHA-256 挑战，有效期约 5 分钟
+- 缺少或格式错误的 `pow` 返回 `400 invalid_pow_solution`
+- 错误 nonce 返回 `403 pow_failed`，且不会消耗挑战；同一挑战随后用正确 nonce 可以创建剪贴板
+- 正确 PoW 创建返回 `201`；重复使用同一挑战返回 `403 pow_challenge_invalid`
+- 未知挑战返回 `403 pow_challenge_invalid`；缺少 `Content-Type: application/json` 返回 `415`
+- `GET /api/v1/pastes/:id` 可读取密文；缺少删除令牌返回 `403 delete_forbidden`，正确 `X-Delete-Token` 返回 `200` 且随后读取返回 `404`
+- 网页端 `POST /api/pastes` 在 Turnstile 启用且未配置时仍返回 `503 turnstile_not_configured`，不会因请求携带 PoW 字段而绕过
+- 关闭游客创建后，匿名获取挑战与 API 创建均返回 `403 guest_paste_disabled`；携带管理员会话可获取挑战并完成 PoW 创建
+- 示例客户端完成本地 AES-256-GCM 信封加密、PoW 求解和 API 创建；无密码剪贴板通过 DEK fragment、有密码剪贴板通过密码入口均可在网页端正确解密，关闭游客创建时可通过 `ENCRYPTEDBIN_COOKIE` 完成鉴权创建
+- schema 4 数据库自动升级到 schema 5 并创建 `pow_challenges` 表；`0004_pow_challenges.sql` 可重复应用
 
 ## 2026-12-15 本地安全回归
 

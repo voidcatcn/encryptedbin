@@ -20,6 +20,7 @@ Backend: Cloudflare Workers Static Assets + D1
 - Password direct share: the password lives in the query string, so anyone holding the link can open it. The client removes the password from the address bar immediately after decryption.
 - Public registration, guest creation, and DEK direct sharing can all be toggled by an administrator. New deployments start with registration and guest creation disabled.
 - Human verification: creating a clipboard requires Cloudflare Turnstile by default. The check fails closed while enabled without credentials; an administrator can configure the Site Key and Secret Key in the console or turn it off.
+- Versioned HTTP API (`/api/v1`): clients encrypt locally, solve a single-use SHA-256 proof-of-work challenge, and create, read, or delete pastes without a Turnstile token. See [API.md](API.md).
 - TTL accepts `0` for clips that never expire.
 - Seven languages: 简体中文, 繁體中文, English, 日本語, 한국어, Español, and Français. Browser language is detected automatically, the selected language is persisted, and API errors are localized through stable error codes.
 - Administrator console: access policy, Turnstile toggle and credentials, default crypto parameters, expiry, payload limits, and a read-only account directory.
@@ -59,6 +60,18 @@ https://example.com/?id=<paste-id>&password=<paste-password>
 - The password is in the query string and is visible to anyone holding the link.
 - The client removes it from the address bar immediately after decryption.
 - The initial static navigation can expose query parameters to CDN or access logs. Avoid sharing this link through untrusted channels.
+
+## HTTP API
+
+The versioned API under `/api/v1` is available for scripts and server-side integrations while keeping the zero-knowledge model: clients encrypt locally and send only AES-GCM ciphertext and envelope metadata.
+
+- `GET /api/v1/config`
+- `POST /api/v1/pow/challenge`
+- `POST /api/v1/pastes` — requires the solved proof-of-work challenge
+- `GET /api/v1/pastes/:id`
+- `DELETE /api/v1/pastes/:id` — requires `X-Delete-Token` or an owner/administrator session
+
+The web UI continues to use Cloudflare Turnstile. See [API.md](API.md) for payload formats, the PoW algorithm, error codes, and a runnable Node.js example.
 
 ## Local Development
 
@@ -279,13 +292,14 @@ npm run deploy:check
 - Expired clips are deleted lazily when accessed, avoiding extra Cron invocations. A TTL of `0` keeps clips indefinitely.
 - Clipboard passwords are separate from account passwords. Account password hashes never derive clipboard decryption keys.
 - When Turnstile is enabled, clipboard creation fails closed: the Worker reads the credentials stored in D1, calls Cloudflare `siteverify`, rejects missing or invalid tokens, enforces a 2048-character token limit and the `create_paste` action when returned, and returns `503` if credentials are missing or verification is unavailable. The Secret Key is never returned by the API, and the Turnstile script loads only on the creation view.
+- The `/api/v1` creation API requires a single-use SHA-256 proof-of-work challenge with 18 leading zero bits and a five-minute expiry. It accepts only encrypted envelopes and never receives plaintext or clipboard passwords.
 
 For the full security model, audit results, and residual risks, see [SECURITY.md](SECURITY.md).
 
 ## Directory
 
 ```text
-shared/               Shared types, OWASP parameters, and validation
+shared/               Shared types, OWASP parameters, PoW helpers, and validation
 src/                  Vue frontend
   lib/crypto.ts       Browser-side envelope encryption
   lib/api.ts          Worker API client
@@ -297,6 +311,8 @@ worker/               Cloudflare Worker
   migrations/         D1 migrations
 public/_headers       Static security response headers
 wrangler.jsonc        Workers Static Assets + D1 bindings
+examples/api-client.mjs  Node.js local-encryption + PoW API example
+API.md / API.zh-CN.md HTTP API reference
 ```
 
 ## License

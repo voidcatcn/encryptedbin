@@ -1,14 +1,27 @@
 import { isEncryptionAlgorithm, validateCryptoParams } from '../shared/crypto'
+import {
+  hasLeadingZeroBits,
+  POW_ALGORITHM,
+  POW_CHALLENGE_ID_PATTERN,
+  POW_CHALLENGE_TTL_MS,
+  POW_DIFFICULTY_BITS,
+  POW_NONCE_PATTERN,
+  powInput,
+} from '../shared/pow'
 import type {
   AdminOverview,
   AdminSettings,
   AdminUserRow,
   AuthUser,
   ChangePasswordRequest,
+  CreateApiPasteRequest,
   CreatePasteRequest,
   CreatePasteResponse,
+  EncryptedPastePayload,
   LoginRequest,
   PasswordEnvelope,
+  PowChallengeResponse,
+  PowSolution,
   StoredPaste,
   UpdateAdminSettingsRequest,
 } from '../shared/types'
@@ -63,6 +76,12 @@ interface PasteRow {
   expires_at: number
 }
 
+interface PowChallengeRow {
+  challenge: string
+  difficulty: number
+  expires_at: number
+}
+
 const MAX_JSON_BODY = 4_500_000
 
 export async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
@@ -73,7 +92,7 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
     const url = new URL(request.url)
     const path = url.pathname
 
-    if (path === '/api/config') {
+    if (path === '/api/config' || path === '/api/v1/config') {
       assertMethod(request, 'GET')
       return await handleConfig(env)
     }
@@ -119,12 +138,22 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
       throw new HttpError(405, 'method_not_allowed')
     }
 
+    if (path === '/api/v1/pow/challenge') {
+      assertMethod(request, 'POST')
+      return await handlePowChallenge(request, env)
+    }
+
     if (path === '/api/pastes') {
       assertMethod(request, 'POST')
       return await handleCreatePaste(request, env)
     }
 
-    const pasteMatch = path.match(/^\/api\/pastes\/([A-Za-z0-9_-]{16,64})$/u)
+    if (path === '/api/v1/pastes') {
+      assertMethod(request, 'POST')
+      return await handleCreateApiPaste(request, env)
+    }
+
+    const pasteMatch = path.match(/^\/api\/(?:v1\/)?pastes\/([A-Za-z0-9_-]{16,64})$/u)
     if (pasteMatch) {
       if (request.method === 'GET') return await handleGetPaste(pasteMatch[1], env)
       if (request.method === 'DELETE') return await handleDeletePaste(request, pasteMatch[1], env)
@@ -435,7 +464,13 @@ async function handleUpdateSettings(request: Request, env: WorkerEnv): Promise<R
   return json(await loadSettings(env.DB))
 }
 
-async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Response> {
+interface PasteRequestContext {
+  settings: AdminSettings
+  turnstileSecretKey: string | null
+  user: UserRow | null
+}
+
+async function loadPasteRequestContext(request: Request, env: WorkerEnv): Promise<PasteRequestContext> {
   const { settings, turnstileSecretKey } = await loadSettingsWithSecrets(env.DB)
   const user = await getSessionUser(request, env.DB)
 
@@ -444,18 +479,37 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
   }
 
   await checkRateLimit(request, env, 'paste-create', { maxAttempts: 60, windowSeconds: 3600, blockSeconds: 3600 }, user?.id ?? 'guest')
+  return { settings, turnstileSecretKey, user }
+}
+
+async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Response> {
+  const { settings, turnstileSecretKey, user } = await loadPasteRequestContext(request, env)
   const body = await readJson<CreatePasteRequest>(request, MAX_JSON_BODY)
-  validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
+  const encryptedSize = validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
 
   if (settings.turnstileEnabled) {
     await verifyTurnstile(request, settings.turnstileSiteKey, turnstileSecretKey, body.turnstileToken)
   }
 
-  if (!body.hasPassword && !settings.passwordlessPasteEnabled) {
-    throw new HttpError(403, 'passwordless_disabled')
-  }
+  return storePaste(env, user, settings, body, encryptedSize)
+}
 
-  const ciphertextBytes = decodeBase64Url(body.ciphertext)
+async function handleCreateApiPaste(request: Request, env: WorkerEnv): Promise<Response> {
+  const { settings, user } = await loadPasteRequestContext(request, env)
+  const body = await readJson<CreateApiPasteRequest>(request, MAX_JSON_BODY)
+  const encryptedSize = validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
+
+  await verifyPow(env, body.pow)
+  return storePaste(env, user, settings, body, encryptedSize)
+}
+
+async function storePaste(
+  env: WorkerEnv,
+  user: UserRow | null,
+  settings: AdminSettings,
+  body: EncryptedPastePayload,
+  encryptedSize: number,
+): Promise<Response> {
   const deleteToken = randomToken(32)
   const deleteTokenHash = await sha256Hex(deleteToken)
   const now = Date.now()
@@ -486,7 +540,7 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
           passwordEnvelope?.salt ?? null,
           passwordEnvelope?.algorithm ?? null,
           passwordEnvelope ? JSON.stringify(passwordEnvelope.kdfParams) : null,
-          ciphertextBytes.byteLength,
+          encryptedSize,
           user?.id ?? null,
           deleteTokenHash,
           now,
@@ -567,10 +621,10 @@ async function handleDeletePaste(request: Request, id: string, env: WorkerEnv): 
 }
 
 function validatePastePayload(
-  body: CreatePasteRequest,
+  body: EncryptedPastePayload,
   maxEncryptedBytes: number,
   passwordlessEnabled: boolean,
-): void {
+): number {
   if (
     !body ||
     typeof body.ciphertext !== 'string' ||
@@ -592,7 +646,7 @@ function validatePastePayload(
   if (!body.hasPassword) {
     if (!passwordlessEnabled) throw new HttpError(403, 'passwordless_disabled')
     if (body.passwordEnvelope !== null) throw new HttpError(400, 'invalid_password_envelope')
-    return
+    return ciphertext.byteLength
   }
 
   const envelope = body.passwordEnvelope
@@ -619,6 +673,8 @@ function validatePastePayload(
   if (wrappedKey.byteLength !== 48) throw new HttpError(400, 'invalid_wrapped_key_length')
   if (wrapIv.byteLength !== 12) throw new HttpError(400, 'invalid_wrap_iv_length')
   if (salt.byteLength !== 16) throw new HttpError(400, 'invalid_kdf_salt_length')
+
+  return ciphertext.byteLength
 }
 
 async function requireUser(request: Request, env: WorkerEnv): Promise<UserRow> {
@@ -641,6 +697,80 @@ function toAuthUser(user: UserRow): AuthUser {
     role: user.role,
     forcePasswordChange: Boolean(user.force_password_change),
     createdAt: user.created_at,
+  }
+}
+
+async function handlePowChallenge(request: Request, env: WorkerEnv): Promise<Response> {
+  const settings = await loadSettings(env.DB)
+  const user = await getSessionUser(request, env.DB)
+  if (!user && !settings.guestPasteEnabled) {
+    throw new HttpError(403, 'guest_paste_disabled')
+  }
+
+  await checkRateLimit(request, env, 'pow-challenge', { maxAttempts: 60, windowSeconds: 3600, blockSeconds: 3600 })
+
+  const now = Date.now()
+  const expiresAt = now + POW_CHALLENGE_TTL_MS
+  const challengeId = randomToken(18)
+  const challenge = randomToken(24)
+
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM pow_challenges WHERE expires_at <= ?').bind(now),
+    env.DB
+      .prepare(
+        `INSERT INTO pow_challenges (id, challenge, difficulty, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .bind(challengeId, challenge, POW_DIFFICULTY_BITS, expiresAt, now),
+  ])
+
+  const response: PowChallengeResponse = {
+    challengeId,
+    challenge,
+    algorithm: POW_ALGORITHM,
+    difficultyBits: POW_DIFFICULTY_BITS,
+    expiresAt,
+  }
+  return json(response, { status: 201 })
+}
+
+async function verifyPow(env: WorkerEnv, solution: unknown): Promise<void> {
+  if (!solution || typeof solution !== 'object') {
+    throw new HttpError(400, 'invalid_pow_solution')
+  }
+
+  const { challengeId, nonce } = solution as Partial<PowSolution>
+  if (
+    typeof challengeId !== 'string' ||
+    !POW_CHALLENGE_ID_PATTERN.test(challengeId) ||
+    typeof nonce !== 'string' ||
+    !POW_NONCE_PATTERN.test(nonce)
+  ) {
+    throw new HttpError(400, 'invalid_pow_solution')
+  }
+
+  const now = Date.now()
+  const row = await env.DB
+    .prepare('SELECT challenge, difficulty, expires_at FROM pow_challenges WHERE id = ?')
+    .bind(challengeId)
+    .first<PowChallengeRow>()
+  if (!row || row.expires_at <= now) {
+    throw new HttpError(403, 'pow_challenge_invalid')
+  }
+
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(powInput(row.challenge, nonce))),
+  )
+  if (!hasLeadingZeroBits(digest, row.difficulty)) {
+    throw new HttpError(403, 'pow_failed')
+  }
+
+  const consumed = await env.DB
+    .prepare('DELETE FROM pow_challenges WHERE id = ? AND expires_at > ?')
+    .bind(challengeId, now)
+    .run()
+  if (consumed.meta.changes !== 1) {
+    throw new HttpError(403, 'pow_challenge_invalid')
   }
 }
 
