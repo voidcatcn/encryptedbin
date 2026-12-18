@@ -327,6 +327,8 @@ export default {
     invalid_pow_solution: '작업 증명 형식이 잘못되었습니다',
     pow_failed: '작업 증명 검증에 실패했습니다. 다시 시도하세요.',
     pow_challenge_invalid: '작업 증명 챌린지가 만료되었거나 이미 사용되었습니다. 새 챌린지를 요청하세요.',
+    verification_required: '작업 증명 또는 Turnstile 토큰을 제공하세요',
+    turnstile_disabled: 'Turnstile이 비활성화되어 있습니다. 대신 작업 증명을 사용하세요.',
     rate_limited: "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
     unsupported_media_type: "지원되지 않는 요청 콘텐츠 유형입니다",
     network_error: '서비스에 연결할 수 없습니다. 다시 시도해 주세요.',

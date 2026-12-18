@@ -11,7 +11,7 @@ EncryptedBin 使用浏览器端信封加密：
 - 无密码链接不把密码放入 URL，打开后由用户输入
 - 直接分享链接持有即访问
 - 创建剪贴板默认要求 Cloudflare Turnstile 人机验证；凭据由管理员在控制台填写，验证由 Worker 服务端完成
-- 版本化 HTTP API `/api/v1` 的创建操作使用单次 SHA-256 工作量证明，仍只接收客户端本地加密后的信封
+- 版本化 HTTP API `/api/v1` 的创建操作使用单次 SHA-256 工作量证明，或在 Turnstile 启用且已配置时提交 Turnstile token；仍只接收客户端本地加密后的信封
 
 ## 已实施防护
 
@@ -20,8 +20,12 @@ EncryptedBin 使用浏览器端信封加密：
 - Turnstile 采用失败关闭：开启但未在控制台填写 Site Key 或 Secret Key、token 缺失或无效、验证服务不可用时均拒绝创建
 - Turnstile Site Key 与 Secret Key 保存在 D1 中；Secret Key 仅用于 Worker 服务端 `siteverify`，管理 API 永不回显
 - Turnstile 脚本仅在创建页按需加载；CSP 仅放行 `https://challenges.cloudflare.com` 所需的脚本、连接与 iframe 来源
+- 静态嵌入式组件 `/embed/turnstile.js` 通过 DOM API 与 `textContent` 渲染；显式 `site-key` 时无需 Worker 调用
+- 跨域 `/api/config` 仅公开 Site Key、功能开关和限制，并允许无凭据 CORS 读取；`/embed/*` 设置跨域资源策略与静态缓存
 - `/api/v1/pastes` 要求单次 SHA-256 PoW：前 18 位为 0、5 分钟过期、通过后原子删除；获取挑战与创建均有限流
 - `pow_challenges` 仅保存随机挑战、难度和过期时间；PoW 校验在 D1 中原子消费挑战，重复提交与错误 nonce 均无法创建剪贴板
+- `/api/v1/pastes` 也接受 Turnstile token；Turnstile 启用且配置时由 Worker 调用 `siteverify`，不信任客户端 token
+- API 路径校验 Turnstile 时不发送请求方 IP 作为 `remoteip`，允许前端获取 token 后由后端转发验证
 - `/api/v1` 与网页端共用加密信封校验，Worker 不接收明文、剪贴板密码或 DEK
 - 登录密码在进入昂贵 KDF 前限制最大长度
 - 状态变更请求校验 `Origin` 和 `Sec-Fetch-Site`
@@ -59,8 +63,25 @@ Turnstile 凭据保存在 D1 中，不需要配置 Worker 环境变量，也不�
 - 关闭 Turnstile 后，创建接口仅剩应用层限流，无法完全阻止分布式自动化请求
 - Turnstile Secret Key 存储在 D1 中供 Worker 读取；若数据库数据泄露，应在 Cloudflare Turnstile 控制台轮换密钥，再在管理员控制台更新
 - PoW 不是身份认证，拥有大量算力的攻击者仍可批量求解；它用于提高 API 自动化滥用成本，并与限流配合
+- 嵌入式组件使用显式 `site-key` 时不会读取控制台 Turnstile 开关；Turnstile 关闭后提交 token 会被 API 以 `403 turnstile_disabled` 拒绝
+- 在其他域名嵌入组件时，必须把宿主页面域名加入 Cloudflare Turnstile 站点允许的域名列表
 - 项目不提供 MFA、密码找回或邮箱验证
 - Worker 只负责密文与账号鉴权，不提供密钥恢复
+
+## 2026-12-18 本地安全回归
+
+已在本地授权环境验证：
+
+- 跨站携带 `Sec-Fetch-Site: cross-site` 请求 `/api/config` 返回 `200`，仅公开站点配置，并包含 `Access-Control-Allow-Origin: *` 与单一 `Cross-Origin-Resource-Policy: cross-origin`
+- 主站 `/` 仍返回单一 `Cross-Origin-Resource-Policy: same-origin`，不受嵌入组件规则影响
+- `/embed/turnstile.js` 返回单一 `CORP: cross-origin`、`ACAO: *` 与静态缓存头
+- 跨源页面加载 `/embed/turnstile.js` 后，`<encryptedbin-turnstile>` 自动读取配置并完成 Turnstile 验证；显式 `site-key` 模式不请求 `/api/config`
+- 组件 `element.token` 与隐藏输入 `cf-turnstile-response` 同步，普通表单可包含该字段；组件 token 提交到 `POST /api/v1/pastes` 返回 `201`
+- API 未提供 `pow` 或 `turnstileToken` 返回 `400 verification_required`
+- Turnstile 启用且已配置时，API 提交测试 token 通过真实 `siteverify` 创建剪贴板；失败密钥返回 `403 turnstile_failed`，未配置返回 `503 turnstile_not_configured`
+- Turnstile 关闭时仅提交 token 返回 `403 turnstile_disabled`；PoW 在 Turnstile 开启或关闭时都可创建剪贴板
+- 网页端 `POST /api/pastes` 继续使用 Turnstile 并创建成功
+- 5 个测试文件、14 项自动化测试通过；生产构建、Worker dry-run 与静态脚本语法检查通过
 
 ## 2026-12-16 本地安全回归
 

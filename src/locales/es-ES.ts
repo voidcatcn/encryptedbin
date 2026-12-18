@@ -327,6 +327,8 @@ export default {
     invalid_pow_solution: 'Solución de prueba de trabajo no válida',
     pow_failed: 'La verificación de la prueba de trabajo falló. Inténtalo de nuevo.',
     pow_challenge_invalid: 'El desafío de prueba de trabajo caducó o ya se utilizó. Solicita uno nuevo.',
+    verification_required: 'Proporciona una solución de prueba de trabajo o un token de Turnstile',
+    turnstile_disabled: 'Turnstile está desactivado. Usa la prueba de trabajo en su lugar.',
     rate_limited: "Demasiadas solicitudes. Inténtalo más tarde.",
     unsupported_media_type: "Tipo de contenido de solicitud no admitido",
     network_error: 'No se puede contactar con el servicio. Inténtalo de nuevo.',

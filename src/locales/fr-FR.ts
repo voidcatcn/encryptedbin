@@ -327,6 +327,8 @@ export default {
     invalid_pow_solution: 'Solution de preuve de travail invalide',
     pow_failed: 'La vérification de la preuve de travail a échoué. Réessayez.',
     pow_challenge_invalid: 'Le défi de preuve de travail a expiré ou a déjà été utilisé. Demandez-en un nouveau.',
+    verification_required: 'Fournissez une solution de preuve de travail ou un jeton Turnstile',
+    turnstile_disabled: 'Turnstile est désactivé. Utilisez plutôt la preuve de travail.',
     rate_limited: "Trop de requêtes. Réessayez plus tard.",
     unsupported_media_type: "Type de contenu de requête non pris en charge",
     network_error: 'Impossible de joindre le service. Réessayez.',

@@ -20,7 +20,8 @@ Backend: Cloudflare Workers Static Assets + D1
 - Password direct share: the password lives in the query string, so anyone holding the link can open it. The client removes the password from the address bar immediately after decryption.
 - Public registration, guest creation, and DEK direct sharing can all be toggled by an administrator. New deployments start with registration and guest creation disabled.
 - Human verification: creating a clipboard requires Cloudflare Turnstile by default. The check fails closed while enabled without credentials; an administrator can configure the Site Key and Secret Key in the console or turn it off.
-- Versioned HTTP API (`/api/v1`): clients encrypt locally, solve a single-use SHA-256 proof-of-work challenge, and create, read, or delete pastes without a Turnstile token. See [API.md](API.md).
+- Versioned HTTP API (`/api/v1`): clients encrypt locally and create, read, or delete pastes using either a single-use SHA-256 proof-of-work challenge or a Turnstile token when enabled. See [API.md](API.md).
+- Embeddable Cloudflare Turnstile component: a dependency-free `<encryptedbin-turnstile>` element served at `/embed/turnstile.js`, usable in forms or as an API token source. See [API.md](API.md#embeddable-turnstile-component).
 - TTL accepts `0` for clips that never expire.
 - Seven languages: 简体中文, 繁體中文, English, 日本語, 한국어, Español, and Français. Browser language is detected automatically, the selected language is persisted, and API errors are localized through stable error codes.
 - Administrator console: access policy, Turnstile toggle and credentials, default crypto parameters, expiry, payload limits, and a read-only account directory.
@@ -67,11 +68,11 @@ The versioned API under `/api/v1` is available for scripts and server-side integ
 
 - `GET /api/v1/config`
 - `POST /api/v1/pow/challenge`
-- `POST /api/v1/pastes` — requires the solved proof-of-work challenge
+- `POST /api/v1/pastes` — requires a solved PoW challenge or a Turnstile token when enabled
 - `GET /api/v1/pastes/:id`
 - `DELETE /api/v1/pastes/:id` — requires `X-Delete-Token` or an owner/administrator session
 
-The web UI continues to use Cloudflare Turnstile. See [API.md](API.md) for payload formats, the PoW algorithm, error codes, and a runnable Node.js example.
+The web UI continues to use Cloudflare Turnstile. Embeddable pages can load the static component from `/embed/turnstile.js`. See [API.md](API.md) for payload formats, the PoW algorithm, the embedded component API, CSP guidance, error codes, and a runnable Node.js example.
 
 ## Local Development
 
@@ -292,7 +293,7 @@ npm run deploy:check
 - Expired clips are deleted lazily when accessed, avoiding extra Cron invocations. A TTL of `0` keeps clips indefinitely.
 - Clipboard passwords are separate from account passwords. Account password hashes never derive clipboard decryption keys.
 - When Turnstile is enabled, clipboard creation fails closed: the Worker reads the credentials stored in D1, calls Cloudflare `siteverify`, rejects missing or invalid tokens, enforces a 2048-character token limit and the `create_paste` action when returned, and returns `503` if credentials are missing or verification is unavailable. The Secret Key is never returned by the API, and the Turnstile script loads only on the creation view.
-- The `/api/v1` creation API requires a single-use SHA-256 proof-of-work challenge with 18 leading zero bits and a five-minute expiry. It accepts only encrypted envelopes and never receives plaintext or clipboard passwords.
+- The `/api/v1` creation API requires a single-use SHA-256 proof-of-work challenge with 18 leading zero bits and a five-minute expiry, or a Turnstile token when Turnstile is enabled and configured. It accepts only encrypted envelopes and never receives plaintext or clipboard passwords.
 
 For the full security model, audit results, and residual risks, see [SECURITY.md](SECURITY.md).
 
@@ -310,6 +311,7 @@ worker/               Cloudflare Worker
   schema.ts           Automatic schema creation and initialization
   migrations/         D1 migrations
 public/_headers       Static security response headers
+public/embed/turnstile.js  Embeddable Turnstile Web Component
 wrangler.jsonc        Workers Static Assets + D1 bindings
 examples/api-client.mjs  Node.js local-encryption + PoW API example
 API.md / API.zh-CN.md HTTP API reference

@@ -2,7 +2,7 @@
 
 EncryptedBin exposes a versioned JSON API under `/api/v1` with the same zero-knowledge model as the web app: clients encrypt content locally, and the Worker only receives ciphertext and envelope metadata.
 
-The web UI uses Cloudflare Turnstile for `POST /api/pastes`. Programmatic creation through `POST /api/v1/pastes` uses a single-use SHA-256 proof-of-work (PoW) challenge instead.
+The web UI uses Cloudflare Turnstile for `POST /api/pastes`. Programmatic creation through `POST /api/v1/pastes` supports either a single-use SHA-256 proof-of-work (PoW) challenge or a Cloudflare Turnstile token when Turnstile is enabled in the admin console.
 
 ## Base URL
 
@@ -75,6 +75,20 @@ Content-Type: application/json
 }
 ```
 
+To use Turnstile instead of PoW, omit `pow` and provide a token from the embedded widget or an official Turnstile widget configured with action `create_paste`:
+
+```json
+{
+  "ciphertext": "base64url(AES-256-GCM ciphertext + 16-byte auth tag)",
+  "contentIv": "base64url(12-byte IV)",
+  "hasPassword": false,
+  "passwordEnvelope": null,
+  "turnstileToken": "<turnstile-token>"
+}
+```
+
+Provide at least one verification method. When Turnstile is enabled and configured, a supplied `turnstileToken` is verified first with Cloudflare `siteverify`. When Turnstile is disabled, a token-only request returns `403 turnstile_disabled`; use PoW instead. Sending neither returns `400 verification_required`.
+
 - For a passwordless paste, send `"hasPassword": false` and `"passwordEnvelope": null`. The server must have passwordless pastes enabled.
 - Supported password algorithms are `argon2id`, `scrypt`, and `aes256`, with the same parameter limits as the web UI.
 - The Worker validates envelope sizes and KDF parameters but never decrypts content.
@@ -118,12 +132,50 @@ Errors use a stable JSON shape:
 }
 ```
 
-PoW-specific codes:
+Verification codes:
 
+- `400 verification_required`: neither `pow` nor `turnstileToken` was supplied.
 - `400 invalid_pow_solution`: missing or malformed `pow` object, challenge ID, or nonce.
 - `403 pow_failed`: the digest does not satisfy the challenge difficulty.
 - `403 pow_challenge_invalid`: the challenge is unknown, expired, or already used.
+- `403 turnstile_failed`: Cloudflare rejected the Turnstile token.
+- `403 turnstile_disabled`: a Turnstile token was sent while Turnstile is disabled; use PoW instead.
+- `503 turnstile_not_configured`: Turnstile is enabled but Site Key / Secret Key have not been saved in the console.
+- `503 turnstile_unavailable`: Cloudflare verification is temporarily unreachable or timed out.
 - `429 rate_limited`: too many requests; the response includes `Retry-After`.
+
+## Embeddable Turnstile component
+
+`/embed/turnstile.js` is a dependency-free classic script that registers the `<encryptedbin-turnstile>` custom element. It loads Cloudflare Turnstile explicitly and works in a regular form or as a token source for `/api/v1/pastes`.
+
+```html
+<script src="https://your-domain.example/embed/turnstile.js" defer></script>
+
+<form method="post">
+  <encryptedbin-turnstile
+    site-key="<Turnstile Site Key>"
+    theme="auto"
+    unavailable-text="Verification is unavailable."
+  ></encryptedbin-turnstile>
+  <button type="submit">Continue</button>
+</form>
+```
+
+- Pass `site-key` to keep an embed fully static without calling `/api/config`. Omit it to resolve the public Site Key from `/api/config` on the script origin (or from `config-url`). Cross-origin config requests are allowed with CORS.
+- Attributes: `config-url`, `action` (default `create_paste`), `theme` (`auto`, `light`, `dark`), `language` (Turnstile language or `auto`), `size` (`normal`, `compact`, `flexible`), `name` (hidden input name, default `cf-turnstile-response`), and `unavailable-text`.
+- Properties and methods: `element.token` returns the current token; `element.reset()` clears it and resets the widget.
+- Events: `encryptedbin:verified` (`detail.token`), `encryptedbin:expired`, and `encryptedbin:error` (`detail.code`).
+- The token is also written to a hidden input in light DOM so standard form submissions include it.
+- Add each embedding page hostname to the Turnstile widget's allowed hostnames in the Cloudflare dashboard.
+- A typical host-page CSP is:
+
+```text
+script-src 'self' https://challenges.cloudflare.com https://your-domain.example;
+frame-src https://challenges.cloudflare.com;
+connect-src 'self' https://challenges.cloudflare.com https://your-domain.example;
+```
+
+On a same-origin page, `'self'` covers the EncryptedBin origin. Forward the verified token from your backend as `turnstileToken` when calling `POST /api/v1/pastes`.
 
 ## Example client
 

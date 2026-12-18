@@ -2,7 +2,7 @@
 
 EncryptedBin 在 `/api/v1` 下提供版本化 JSON API。它与网页端保持相同的零知识模型：客户端在本地加密，Worker 只接收密文和信封参数。
 
-网页端创建剪贴板仍然使用 Cloudflare Turnstile；通过 `POST /api/v1/pastes` 的编程创建改用单次 SHA-256 工作量证明（PoW）。
+网页端创建剪贴板仍然使用 Cloudflare Turnstile；通过 `POST /api/v1/pastes` 的编程创建支持单次 SHA-256 工作量证明（PoW），也支持在控制台启用 Turnstile 后提交 Cloudflare Turnstile token。
 
 ## 基础地址
 
@@ -75,6 +75,20 @@ Content-Type: application/json
 }
 ```
 
+改用 Turnstile 时省略 `pow`，提交来自嵌入组件或配置了 `action: create_paste` 的 Turnstile 组件的 token：
+
+```json
+{
+  "ciphertext": "base64url(AES-256-GCM 密文 + 16 字节认证标签)",
+  "contentIv": "base64url(12 字节 IV)",
+  "hasPassword": false,
+  "passwordEnvelope": null,
+  "turnstileToken": "<turnstile-token>"
+}
+```
+
+至少提供一种验证方式。Turnstile 已启用且已配置时，提交的 `turnstileToken` 会先通过 Cloudflare `siteverify` 校验；Turnstile 已关闭时，仅提交 token 返回 `403 turnstile_disabled`，请改用 PoW；两者都未提供返回 `400 verification_required`。
+
 - 无密码剪贴板请发送 `"hasPassword": false` 和 `"passwordEnvelope": null`，服务端必须开启无密码剪贴板。
 - 支持 `argon2id`、`scrypt`、`aes256` 三种密码派生方案，参数范围与网页端一致。
 - Worker 只校验信封长度和 KDF 参数，不会解密内容。
@@ -118,12 +132,50 @@ X-Delete-Token: <deleteToken>
 }
 ```
 
-PoW 相关错误码：
+验证相关错误码：
 
+- `400 verification_required`：没有提供 `pow` 或 `turnstileToken`。
 - `400 invalid_pow_solution`：缺少或格式错误 `pow`、挑战 ID 或 nonce。
 - `403 pow_failed`：摘要不满足难度要求。
 - `403 pow_challenge_invalid`：挑战不存在、已过期或已经使用。
+- `403 turnstile_failed`：Cloudflare 拒绝了 Turnstile token。
+- `403 turnstile_disabled`：Turnstile 已关闭，却提交了 token；请改用 PoW。
+- `503 turnstile_not_configured`：Turnstile 已启用，但尚未在控制台填写 Site Key / Secret Key。
+- `503 turnstile_unavailable`：Cloudflare 验证服务暂时无法连接或超时。
 - `429 rate_limited`：请求过于频繁，响应包含 `Retry-After`。
+
+## 嵌入式 Turnstile 组件
+
+`/embed/turnstile.js` 是零依赖经典脚本，用于注册 `<encryptedbin-turnstile>` 自定义元素。它会显式加载 Cloudflare Turnstile，可直接嵌入普通表单，也可作为 `/api/v1/pastes` 的 token 来源。
+
+```html
+<script src="https://your-domain.example/embed/turnstile.js" defer></script>
+
+<form method="post">
+  <encryptedbin-turnstile
+    site-key="<Turnstile Site Key>"
+    theme="auto"
+    unavailable-text="验证暂时不可用。"
+  ></encryptedbin-turnstile>
+  <button type="submit">继续</button>
+</form>
+```
+
+- 设置 `site-key` 后组件完全静态，不会请求 `/api/config`；省略时从脚本所在域名的 `/api/config`（或 `config-url`）自动读取公开 Site Key。跨域配置请求已通过 CORS 放行。
+- 属性：`config-url`、`action`（默认 `create_paste`）、`theme`（`auto`、`light`、`dark`）、`language`（Turnstile 语言或 `auto`）、`size`（`normal`、`compact`、`flexible`）、`name`（隐藏输入名，默认 `cf-turnstile-response`）、`unavailable-text`。
+- 属性与方法：`element.token` 返回当前 token，`element.reset()` 会清空 token 并重置组件。
+- 事件：`encryptedbin:verified`（`detail.token`）、`encryptedbin:expired`、`encryptedbin:error`（`detail.code`）。
+- token 同时写入 Light DOM 的隐藏输入，普通表单提交会一并携带。
+- 需要把每个嵌入页面的域名添加到 Cloudflare Dashboard 中 Turnstile 站点允许的域名列表。
+- 宿主页面常用 CSP：
+
+```text
+script-src 'self' https://challenges.cloudflare.com https://your-domain.example;
+frame-src https://challenges.cloudflare.com;
+connect-src 'self' https://challenges.cloudflare.com https://your-domain.example;
+```
+
+同源页面可直接用 `'self'`。验证完成后，由你的后端在调用 `POST /api/v1/pastes` 时把 token 作为 `turnstileToken` 提交。
 
 ## 示例客户端
 

@@ -72,7 +72,8 @@ export interface PowSolution {
 }
 
 export interface CreateApiPasteRequest extends EncryptedPastePayload {
-  pow: PowSolution
+  pow?: PowSolution
+  turnstileToken?: string
 }
 
 export interface PowChallengeResponse {

@@ -329,6 +329,8 @@ export default {
     invalid_pow_solution: 'Invalid proof-of-work solution',
     pow_failed: 'Proof-of-work verification failed. Please try again.',
     pow_challenge_invalid: 'The proof-of-work challenge is expired or already used. Request a new challenge.',
+    verification_required: 'Provide a proof-of-work solution or a Turnstile token',
+    turnstile_disabled: 'Turnstile is disabled. Use proof-of-work instead.',
     rate_limited: "Too many requests. Please try again later.",
     unsupported_media_type: "Unsupported request content type",
     network_error: 'Unable to reach the service. Please try again.',

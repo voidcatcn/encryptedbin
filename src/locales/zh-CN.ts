@@ -329,6 +329,8 @@ export default {
     invalid_pow_solution: '工作量证明格式无效',
     pow_failed: '工作量证明校验失败，请重试',
     pow_challenge_invalid: '工作量证明已过期或已使用，请重新获取',
+    verification_required: '请提供工作量证明或 Turnstile 验证令牌',
+    turnstile_disabled: 'Turnstile 已关闭，请改用工作量证明',
     rate_limited: '请求过于频繁，请稍后再试',
     unsupported_media_type: '请求内容类型不受支持',
     network_error: '无法连接到服务，请稍后重试',

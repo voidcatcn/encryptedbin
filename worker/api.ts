@@ -87,7 +87,6 @@ const MAX_JSON_BODY = 4_500_000
 export async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
   try {
     await ensureBootstrapped(env)
-    assertSafeRequest(request)
 
     const url = new URL(request.url)
     const path = url.pathname
@@ -96,6 +95,8 @@ export async function handleApi(request: Request, env: WorkerEnv): Promise<Respo
       assertMethod(request, 'GET')
       return await handleConfig(env)
     }
+
+    assertSafeRequest(request)
 
     if (path === '/api/auth/login') {
       assertMethod(request, 'POST')
@@ -223,7 +224,12 @@ async function checkRateLimit(
 
 async function handleConfig(env: WorkerEnv): Promise<Response> {
   const settings = await loadSettings(env.DB)
-  return json(toPublicConfig(settings))
+  return json(toPublicConfig(settings), {
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    },
+  })
 }
 
 async function handleLogin(request: Request, env: WorkerEnv): Promise<Response> {
@@ -495,12 +501,40 @@ async function handleCreatePaste(request: Request, env: WorkerEnv): Promise<Resp
 }
 
 async function handleCreateApiPaste(request: Request, env: WorkerEnv): Promise<Response> {
-  const { settings, user } = await loadPasteRequestContext(request, env)
+  const { settings, turnstileSecretKey, user } = await loadPasteRequestContext(request, env)
   const body = await readJson<CreateApiPasteRequest>(request, MAX_JSON_BODY)
   const encryptedSize = validatePastePayload(body, settings.maxPasteBytes, settings.passwordlessPasteEnabled)
 
-  await verifyPow(env, body.pow)
+  await verifyApiCreation(request, env, settings, turnstileSecretKey, body)
   return storePaste(env, user, settings, body, encryptedSize)
+}
+
+async function verifyApiCreation(
+  request: Request,
+  env: WorkerEnv,
+  settings: AdminSettings,
+  turnstileSecretKey: string | null,
+  body: CreateApiPasteRequest,
+): Promise<void> {
+  const turnstileSupplied =
+    typeof body.turnstileToken === 'string'
+      ? body.turnstileToken.trim().length > 0
+      : body.turnstileToken !== undefined && body.turnstileToken !== null
+
+  if (turnstileSupplied && settings.turnstileEnabled) {
+    await verifyTurnstile(request, settings.turnstileSiteKey, turnstileSecretKey, body.turnstileToken, false)
+    return
+  }
+
+  if (body.pow !== undefined) {
+    await verifyPow(env, body.pow)
+    return
+  }
+
+  if (turnstileSupplied) {
+    throw new HttpError(403, 'turnstile_disabled')
+  }
+  throw new HttpError(400, 'verification_required')
 }
 
 async function storePaste(
@@ -779,6 +813,7 @@ async function verifyTurnstile(
   siteKey: string | null,
   secretKey: string | null,
   token: string | undefined,
+  includeRemoteIp = true,
 ): Promise<void> {
   if (!siteKey || !secretKey) {
     throw new HttpError(503, 'turnstile_not_configured')
@@ -788,8 +823,10 @@ async function verifyTurnstile(
   }
 
   const form = new URLSearchParams({ secret: secretKey, response: token })
-  const remoteIp = getClientIp(request)
-  if (remoteIp !== 'unknown') form.set('remoteip', remoteIp)
+  if (includeRemoteIp) {
+    const remoteIp = getClientIp(request)
+    if (remoteIp !== 'unknown') form.set('remoteip', remoteIp)
+  }
 
   let response: Response
   try {

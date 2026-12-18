@@ -3,10 +3,26 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Frame-Options: DENY
   Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+
+/
+  Cross-Origin-Resource-Policy: same-origin
+
+/assets/*
+  Cross-Origin-Resource-Policy: same-origin
+
+/favicon.svg
+  Cross-Origin-Resource-Policy: same-origin
+
+/og-cover.svg
+  Cross-Origin-Resource-Policy: same-origin
+
+/embed/*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=3600
 
 /api/*
   Cache-Control: no-store

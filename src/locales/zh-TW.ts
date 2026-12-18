@@ -329,6 +329,8 @@ export default {
     "invalid_pow_solution": "工作量證明格式無效",
     "pow_failed": "工作量證明校驗失敗，請重試",
     "pow_challenge_invalid": "工作量證明已過期或已使用，請重新取得",
+    "verification_required": "請提供工作量證明或 Turnstile 驗證權杖",
+    "turnstile_disabled": "Turnstile 已關閉，請改用工作量證明",
     "rate_limited": "請求過於頻繁，請稍後再試",
     "unsupported_media_type": "不支援此請求內容類型",
     "network_error": "無法連線到服務，請稍後重試",

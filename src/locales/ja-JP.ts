@@ -327,6 +327,8 @@ export default {
     invalid_pow_solution: 'プルーフ・オブ・ワークの形式が無効です',
     pow_failed: 'プルーフ・オブ・ワークの検証に失敗しました。もう一度お試しください。',
     pow_challenge_invalid: 'プルーフ・オブ・ワークのチャレンジが期限切れまたは使用済みです。新しいチャレンジを取得してください。',
+    verification_required: 'プルーフ・オブ・ワークまたは Turnstile トークンを指定してください',
+    turnstile_disabled: 'Turnstile は無効です。代わりにプルーフ・オブ・ワークを使用してください。',
     rate_limited: "リクエストが多すぎます。しばらくしてから再試行してください。",
     unsupported_media_type: "サポートされていないリクエスト Content-Type です",
     network_error: 'サービスに接続できません。もう一度お試しください。',

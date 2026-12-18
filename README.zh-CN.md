@@ -20,7 +20,8 @@
 - 密码直接分享：密码位于查询参数，持有链接即可打开；客户端解密后立即从地址栏移除密码。
 - 开放注册、游客创建、DEK 直接分享均可由管理员开关，新部署默认关闭注册与游客创建。
 - 人机验证：创建剪贴板默认要求 Cloudflare Turnstile。开启但未在控制台填写凭据时为失败关闭，管理员可在控制台配置 Site Key 与 Secret Key 或关闭。
-- 版本化 HTTP API（`/api/v1`）：客户端在本地加密并完成单次 SHA-256 工作量证明后，可创建、读取或删除剪贴板，无需 Turnstile token。详见 [API.zh-CN.md](API.zh-CN.md)。
+- 版本化 HTTP API（`/api/v1`）：客户端在本地加密后，可使用单次 SHA-256 工作量证明，或在 Turnstile 启用时提交 Turnstile token，创建、读取或删除剪贴板。详见 [API.zh-CN.md](API.zh-CN.md)。
+- 嵌入式 Cloudflare Turnstile 组件：零依赖的 `<encryptedbin-turnstile>` 自定义元素，位于 `/embed/turnstile.js`，可用于普通表单或作为 API token 来源。详见 [API.zh-CN.md](API.zh-CN.md#嵌入式-turnstile-组件)。
 - TTL 可设置为 `0`，表示永不过期。
 - 多语言：简体中文、繁體中文、English、日本語、한국어、Español、Français。自动检测浏览器语言，可在导航栏切换并持久化选择；API 错误使用稳定错误码按当前语言显示。
 - 管理员控制台：访问策略、Turnstile 开关与凭据、默认加密参数、过期时间、容量上限、只读账号目录。
@@ -67,11 +68,11 @@ https://example.com/?id=<paste-id>&password=<paste-password>
 
 - `GET /api/v1/config`
 - `POST /api/v1/pow/challenge`
-- `POST /api/v1/pastes`：提交求解后的 PoW 挑战
+- `POST /api/v1/pastes`：提交 PoW 解，或在 Turnstile 启用时提交 Turnstile token
 - `GET /api/v1/pastes/:id`
 - `DELETE /api/v1/pastes/:id`：需要 `X-Delete-Token`、所属账号或管理员会话
 
-网页端继续使用 Cloudflare Turnstile。请求格式、PoW 算法、错误码和可运行的 Node.js 示例见 [API.zh-CN.md](API.zh-CN.md)。
+网页端继续使用 Cloudflare Turnstile。需要嵌入其他页面时，可加载 `/embed/turnstile.js` 静态组件。请求格式、PoW 算法、嵌入组件 API、CSP 指引、错误码和可运行的 Node.js 示例见 [API.zh-CN.md](API.zh-CN.md)。
 
 ## 本地开发
 
@@ -292,7 +293,7 @@ npm run deploy:check
 - 过期剪贴板采用访问时惰性删除，避免额外 Cron 调用消耗额度；TTL 为 `0` 时永久保留。
 - 剪贴板密码不是账号密码；账号 Password Hash 与剪贴板解密密钥完全分离。
 - 开启 Turnstile 时，创建剪贴板采用失败关闭：Worker 读取保存在 D1 中的凭据并调用 Cloudflare `siteverify`，拒绝缺失或无效 token，限制 token 最长 2048 字符，若响应包含 `action` 则必须为 `create_paste`；未填写凭据或验证服务不可用时返回 `503`。Secret Key 不会通过 API 返回浏览器，Turnstile 脚本只在创建页按需加载。
-- `/api/v1` 创建接口要求单次 SHA-256 工作量证明：前 18 位为 0、五分钟过期，只接受已加密信封，Worker 不接收明文或剪贴板密码。
+- `/api/v1` 创建接口要求单次 SHA-256 工作量证明（前 18 位为 0、五分钟过期），或在 Turnstile 启用且已配置时提交有效 Turnstile token；只接受已加密信封，Worker 不接收明文或剪贴板密码。
 
 ## 目录
 
@@ -308,6 +309,7 @@ worker/                Cloudflare Worker
   schema.ts           自动建表与初始化
   migrations/         D1 migration
 public/_headers       静态安全响应头
+public/embed/turnstile.js  嵌入式 Turnstile Web Component
 wrangler.jsonc        Workers Static Assets + D1 绑定
 examples/api-client.mjs  Node.js 本地加密 + PoW API 示例
 API.md / API.zh-CN.md HTTP API 文档
