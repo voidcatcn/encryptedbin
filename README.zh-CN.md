@@ -275,14 +275,31 @@ D1 表结构和默认设置会在首次请求时自动创建，无需手动执�
 ## 验证
 
 ```bash
+npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org
 npm test
 npm run check
 npm run deploy:check
 ```
 
-- `npm test`：Argon2id、scrypt、PBKDF2 三种信封加密的往返与错误密码测试。
+- `npm audit --omit=dev --audit-level=high`：生产依赖安全审计（正式版准备时为 0 漏洞）。
+- `npm test`：信封加密往返、错误密码、PoW 辅助函数、分享链接与多语言键一致性测试。
 - `npm run check`：Vue/TypeScript 构建检查 + Worker 类型检查 + 生产构建。
 - `npm run deploy:check`：完整构建并执行一键部署脚本的 Wrangler dry-run。
+
+GitHub Actions 会在推送到 `main` 和 Pull Request 时执行生产依赖审计、测试、类型检查、独立脚本语法检查与 Worker dry-run。`shadcn-vue` 仅为构建期依赖，放在 `devDependencies`。
+
+## 正式环境准备
+
+在向真实用户开放前：
+
+- [ ] 使用生产 D1 ID 部署，或在 Workers Builds 中配置 `D1_DATABASE_ID`。
+- [ ] 在首次请求前设置 `BOOTSTRAP_ADMIN_PASSWORD`，登录后立即修改密码。
+- [ ] 在 **控制台 → 访问策略** 复核开放注册、游客创建、无密码/DEK 分享、TTL、容量上限和 Turnstile。
+- [ ] 创建 Turnstile 站点并添加生产域名，在控制台保存 **Site Key** 与 **Secret Key**；不要把 Turnstile 凭据写入环境变量。
+- [ ] 配置带 HTTPS 的自定义域名；启用 Turnstile 时确认 `/api/config` 返回 `turnstileConfigured: true`。
+- [ ] 保持 Workers Logs/Traces 开启，并按需叠加 Cloudflare WAF 与 Rate Limiting。
+- [ ] 配置 D1 备份/导出，并阅读 [SECURITY.md](SECURITY.md) 中的残余风险与密钥轮换说明。
+- [ ] 部署前运行上面的验证命令。
 
 ## 安全模型
 

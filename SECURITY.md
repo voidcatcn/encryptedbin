@@ -36,6 +36,7 @@ EncryptedBin 使用浏览器端信封加密：
 - 管理员初始密码支持通过 `BOOTSTRAP_ADMIN_PASSWORD` 覆盖
 - 管理员首次登录强制修改密码
 - D1 查询全部使用 prepared statements
+- 生产依赖审计：`shadcn-vue` 作为构建期工具放在 `devDependencies`，`npm audit --omit=dev --audit-level=high` 当前为 0 漏洞
 
 ## 部署建议
 
@@ -122,6 +123,13 @@ Turnstile 凭据保存在 D1 中，不需要配置 Worker 环境变量，也不�
 - API 与静态页面均包含 HSTS、CSP、X-Frame-Options、CORP 等响应头
 - 旧版 schema `1` 可自动升级到 schema `2` 并创建限流表
 - `BOOTSTRAP_ADMIN_PASSWORD` 覆盖后，默认密码登录失败，覆盖密码登录成功
+
+## 正式版准备检查
+
+- `npm audit --omit=dev --audit-level=high` 返回 0 个生产依赖漏洞
+- `shadcn-vue` 已从 `dependencies` 移至 `devDependencies`，其 CLI 及传递依赖不进入生产依赖审计
+- GitHub Actions CI 执行生产依赖审计、测试、类型检查/构建、独立脚本语法检查与 Worker dry-run
+- schema v5 自动升级、migrations、Turnstile、PoW、嵌入式组件与多语言回归均已通过
 
 ## 安全报告
 

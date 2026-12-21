@@ -275,14 +275,31 @@ D1 tables and default settings are created automatically on the first request. N
 ## Validation
 
 ```bash
+npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org
 npm test
 npm run check
 npm run deploy:check
 ```
 
-- `npm test`: round-trip and wrong-password coverage for Argon2id, scrypt, and PBKDF2 envelope encryption.
+- `npm audit --omit=dev --audit-level=high`: production dependency audit (0 vulnerabilities at release preparation).
+- `npm test`: round-trip, wrong-password, PoW helper, share-link, and locale parity coverage.
 - `npm run check`: Vue and TypeScript build checks, Worker type checking, and a production build.
 - `npm run deploy:check`: full build followed by a Wrangler dry-run of the one-command deploy script.
+
+GitHub Actions runs the production dependency audit, tests, type-check/build, standalone script checks, and Worker dry-run on pushes to `main` and pull requests. `shadcn-vue` is a build-time dependency kept in `devDependencies`.
+
+## Production Readiness
+
+Before exposing a deployment to real users:
+
+- [ ] Deploy with the production D1 ID, or set `D1_DATABASE_ID` in Workers Builds.
+- [ ] Set `BOOTSTRAP_ADMIN_PASSWORD` before the first request, then sign in and change the password.
+- [ ] Review **Console → Access policy**: registration, guest creation, passwordless/DEK sharing, TTL, payload limit, and Turnstile.
+- [ ] Create a Turnstile widget, add production hostnames, and save **Site Key** / **Secret Key** in the console. Do not put Turnstile credentials in environment variables.
+- [ ] Use a custom domain with HTTPS and verify `/api/config` reports `turnstileConfigured: true` when Turnstile is required.
+- [ ] Keep Workers Logs/Traces enabled and add Cloudflare WAF / Rate Limiting as appropriate.
+- [ ] Configure D1 backups/exports and review [SECURITY.md](SECURITY.md) residual risks and key rotation steps.
+- [ ] Run the validation commands above before deploying.
 
 ## Security Model
 
